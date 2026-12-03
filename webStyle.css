@@ -262,6 +262,11 @@ body{
     margin-bottom: 30px;
 }
 
+#company_description span{
+    font-size: 1em;
+    font-weight: bold;
+}
+
 #explore_button{
     display: flex;
     justify-content: center;
