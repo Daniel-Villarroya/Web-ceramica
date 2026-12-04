@@ -330,7 +330,6 @@ body{
     background-color: white;
     border-radius: 12px;
     overflow: hidden; 
-    cursor: pointer;
     transition: transform 0.3s ease;
 }
 
@@ -365,38 +364,47 @@ body{
 }
 
 .card-button{
-    position: absolute;
-    bottom: 10px;
-    right: 10px;
-    z-index: 3;
+    position:absolute;
+    bottom: 0;
+    right: 0;
 
     display: flex;
-    justify-content: center;
+    justify-content: right;
     align-items: center;
-    height: 28px;
-    padding: 0 14px;
+    margin-bottom: 10px;
+    margin-right: 10px;
+    height: 25px;
+    width: 25px;
 
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgb(255, 255, 255);
+    background: transparent;
+    border-color: rgb(255, 255, 255);
+    border-style:solid;
     border-radius: 15px;
-    cursor: pointer;
 
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, width 0.2s ease;
 }
 
 .card-button-text{
-    position: static;
-    margin: 0;
     font-family: sans-serif;
-    font-size: 0.75rem;
-    font-weight: normal;
-    white-space: nowrap;
-    color: white;
+    font-size:smaller;
+    position: absolute;
+    top: 1;
+    right: 1;
+    width: 76px;
+    color: transparent;
+
+    transition: color 0.1s ease;
 }
 
-/* El icono ya no hace falta: el texto se ve siempre */
 .card-button-x{
-    display: none;
+    display: inline-block;
+    margin-right: 3px;
+    width: 15px;
+    height: 15px;
+    transform: rotate(45deg);
+    stroke: white;
+
+    transition: width 0.2s ease, height 0.2s ease;
 }
 
 .img-arrows {
@@ -465,6 +473,16 @@ body{
 .card-button:hover{
     background-color: rgb(49, 200, 255);
     border-color: rgb(49, 200, 255);
+    width: 80px;
+}
+
+.card-button:hover .card-button-text{
+    color: white;
+}
+
+.card-button:hover .card-button-x{
+    width: 0px;
+    height: 0px;
 }
 
 /*----------Chat Page----------*/
@@ -985,169 +1003,4 @@ body{
 
 #user_menu .user_menu_button[hidden]{
     display: none;
-}
-
-/*----------Precio en las tarjetas----------*/
-.card-price{
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    z-index: 3;
-
-    display: flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 12px;
-
-    font-family: sans-serif;
-    font-size: 0.75rem;
-    font-weight: bold;
-    white-space: nowrap;
-    color: white;
-
-    background: rgba(0, 0, 0, 0.45);
-    border-radius: 15px;
-    pointer-events: none;
-}
-
-.card:focus-visible{
-    outline: 3px solid rgb(49, 200, 255);
-    outline-offset: 2px;
-}
-
-/*----------Previsualización de producto----------*/
-#preview_modal{
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
-
-    background: rgba(12, 36, 61, 0.75);
-    backdrop-filter: blur(4px);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-
-#preview_modal.open{
-    display: flex;
-}
-
-.preview-panel{
-    position: relative;
-    width: 100%;
-    max-width: 480px;
-    max-height: 92vh;
-    overflow-y: auto;
-
-    background: white;
-    border-radius: 18px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-    scrollbar-width: thin;
-}
-
-.preview-close{
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 5;
-
-    width: 34px;
-    height: 34px;
-    padding-bottom: 2px;
-
-    font-size: 22px;
-    line-height: 1;
-    color: white;
-
-    background: rgba(0, 0, 0, 0.5);
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-
-    transition: background-color 0.2s ease;
-}
-
-.preview-close:hover{
-    background: rgb(49, 200, 255);
-}
-
-/* Lista horizontal scrolleable de imágenes */
-.preview-gallery{
-    display: flex;
-    gap: 10px;
-    padding: 12px;
-
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-}
-
-.preview-tile{
-    position: relative;
-    flex: 0 0 100%;
-    aspect-ratio: 1 / 1;
-    overflow: hidden;
-
-    background: radial-gradient(circle at 50% 40%, #f6efe6 0%, #d9cab7 100%);
-    border-radius: 14px;
-    scroll-snap-align: center;
-}
-
-/* Con varias imágenes se asoma un trozo de la siguiente para indicar que hay más */
-.preview-gallery.multiple .preview-tile{
-    flex-basis: 85%;
-}
-
-.preview-tile img{
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.preview-tile canvas{
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.preview-body{
-    padding: 4px 20px 22px 20px;
-}
-
-.preview-head{
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-}
-
-.preview-title{
-    font-size: 1.25rem;
-    color: #0C243D;
-    overflow-wrap: anywhere;
-}
-
-.preview-price{
-    flex-shrink: 0;
-    font-size: 1.05rem;
-    font-weight: bold;
-    color: #0B76C2;
-}
-
-.preview-price.on-request{
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #6B7A87;
-}
-
-.preview-desc{
-    margin-top: 12px;
-    line-height: 1.5;
-    color: #3B4F61;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
 }
