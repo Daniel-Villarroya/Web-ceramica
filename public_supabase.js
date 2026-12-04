@@ -402,7 +402,7 @@ async function fetchProductsFromDB() {
 
     const { data, error } = await db
         .from("products")
-        .select(`id, title, description, seller_id, created_at, previews ( url, type )`)
+        .select(`id, title, description, price, seller_id, created_at, previews ( url, type )`)
         .order("created_at", { ascending: false });
 
     if (error) {
@@ -418,6 +418,7 @@ async function fetchProductsFromDB() {
             id: item.id,
             name: item.title,
             desc: item.description || "",
+            price: item.price === null || item.price === undefined ? null : Number(item.price),
             sellerId: item.seller_id,
             media: media.length > 0 ? media : [{ kind: "image", url: PLACEHOLDER_IMG }],
             img: firstImage ? firstImage.url : PLACEHOLDER_IMG
@@ -448,6 +449,7 @@ function renderProducts(products) {
             <div class="card-info"><h4>${escapeHtml(prod.name)}</h4></div>
             <div class="card-text-fade"></div>
             <span class="badge-3d">3D</span>
+            <div class="card-price">${escapeHtml(formatPrice(prod.price))}</div>
 
             <div class="img-arrows" style="${prod.media.length <= 1 ? "display:none;" : ""}">
                 <div class="img-arrow-circle arrow-prev">${ARROW_SVG}</div>
@@ -506,7 +508,8 @@ function renderProducts(products) {
             showMedia();
         });
 
-        card.querySelector(".card-button").addEventListener("click", async () => {
+        card.querySelector(".card-button").addEventListener("click", async (e) => {
+            e.stopPropagation(); // que no abra también la previsualización
             if (!currentUser) {
                 pendingProduct = prod;
                 openAuthModal();
@@ -516,10 +519,127 @@ function renderProducts(products) {
             changePage(1);
         });
 
+        // Clic en la tarjeta (o Enter con el teclado) -> previsualización
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", "Ver " + prod.name);
+        card.addEventListener("click", () => openProductPreview(prod));
+        card.addEventListener("keydown", (e) => {
+            if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                openProductPreview(prod);
+            }
+        });
+
         showMedia();
         container.appendChild(card);
     });
 }
+
+/* ============================================================================
+   PRECIO + PREVISUALIZACIÓN DE PRODUCTO
+   ============================================================================ */
+// price = null en la base de datos significa "Under request"
+function formatPrice(price) {
+    if (price === null || price === undefined || price === "" || isNaN(Number(price))) return "Under request";
+    const n = Number(price);
+    return new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: "EUR",
+        minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+        maximumFractionDigits: 2
+    }).format(n);
+}
+
+function createPreviewModal() {
+    const modal = document.createElement("div");
+    modal.id = "preview_modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "preview_title");
+
+    modal.innerHTML = `
+        <div class="preview-panel">
+            <button type="button" class="preview-close" aria-label="Cerrar">×</button>
+            <div class="preview-gallery" aria-label="Imágenes del producto"></div>
+            <div class="preview-body">
+                <div class="preview-head">
+                    <h2 class="preview-title" id="preview_title"></h2>
+                    <p class="preview-price"></p>
+                </div>
+                <p class="preview-desc"></p>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    const gallery = modal.querySelector(".preview-gallery");
+    const titleEl = modal.querySelector(".preview-title");
+    const priceEl = modal.querySelector(".preview-price");
+    const descEl = modal.querySelector(".preview-desc");
+    const closeBtn = modal.querySelector(".preview-close");
+    let viewers = [];
+
+    function open(prod) {
+        gallery.innerHTML = "";
+        viewers.forEach(v => v.dispose());
+        viewers = [];
+
+        gallery.classList.toggle("multiple", prod.media.length > 1);
+
+        const tiles = prod.media.map(item => {
+            const tile = document.createElement("div");
+            tile.className = "preview-tile";
+            gallery.appendChild(tile);
+            return { tile, item };
+        });
+
+        titleEl.textContent = prod.name;
+        priceEl.textContent = formatPrice(prod.price);
+        priceEl.classList.toggle("on-request", prod.price === null || prod.price === undefined);
+        descEl.textContent = prod.desc || "";
+        descEl.hidden = !prod.desc;
+
+        modal.classList.add("open");
+        document.documentElement.style.overflow = "hidden";
+        gallery.scrollLeft = 0;
+        modal.querySelector(".preview-panel").scrollTop = 0;
+
+        // Los tiles se rellenan con el modal ya visible (el visor 3D necesita medir su tamaño)
+        tiles.forEach(({ tile, item }) => {
+            if (item.kind === "model") {
+                viewers.push(new ModelViewer(tile, item.url, item.ext));
+            } else {
+                const img = document.createElement("img");
+                img.alt = prod.name;
+                img.src = item.url;
+                img.onerror = () => { img.onerror = null; img.src = PLACEHOLDER_IMG; };
+                tile.appendChild(img);
+            }
+        });
+
+        closeBtn.focus({ preventScroll: true });
+    }
+
+    function close() {
+        if (!modal.classList.contains("open")) return;
+        modal.classList.remove("open");
+        document.documentElement.style.overflow = "";
+        viewers.forEach(v => v.dispose());
+        viewers = [];
+        gallery.innerHTML = "";
+    }
+
+    closeBtn.addEventListener("click", close);
+    modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+
+    modal.openFor = open;
+    return modal;
+}
+
+const previewModal = createPreviewModal();
+function openProductPreview(prod) { previewModal.openFor(prod); }
 
 /* ============================================================================
    NAVEGACIÓN
