@@ -449,7 +449,7 @@ function renderProducts(products) {
             <div class="card-info"><h4>${escapeHtml(prod.name)}</h4></div>
             <div class="card-text-fade"></div>
             <span class="badge-3d">3D</span>
-            <div class="card-price">${escapeHtml(formatPrice(prod.price))}</div>
+            <div class="card-price">${escapeHtml(formatPrice(prod.price, true))}</div>
 
             <div class="img-arrows" style="${prod.media.length <= 1 ? "display:none;" : ""}">
                 <div class="img-arrow-circle arrow-prev">${ARROW_SVG}</div>
@@ -539,9 +539,10 @@ function renderProducts(products) {
 /* ============================================================================
    PRECIO + PREVISUALIZACIÓN DE PRODUCTO
    ============================================================================ */
-// price = null en la base de datos significa "Under request"
-function formatPrice(price) {
-    if (price === null || price === undefined || price === "" || isNaN(Number(price))) return "Under request";
+// price = null en la base de datos significa "Under request".
+// En la tarjeta (short = true) se muestra solo "Under request" para que no choque con "Iniciar chat".
+function formatPrice(price, short = false) {
+    if (price === null || price === undefined || price === "" || isNaN(Number(price))) return short ? "Under request" : "Price Under request";
     const n = Number(price);
     return new Intl.NumberFormat("es-ES", {
         style: "currency",
@@ -551,6 +552,8 @@ function formatPrice(price) {
     }).format(n);
 }
 
+// Ventana flotante centrada con toda la información de UNA pieza:
+// fotos (lista con scroll horizontal), título, precio, descripción y botón de chat.
 function createPreviewModal() {
     const modal = document.createElement("div");
     modal.id = "preview_modal";
@@ -561,54 +564,98 @@ function createPreviewModal() {
     modal.innerHTML = `
         <div class="preview-panel">
             <button type="button" class="preview-close" aria-label="Cerrar">×</button>
-            <div class="preview-gallery" aria-label="Imágenes del producto"></div>
+
+            <div class="preview-media">
+                <div class="preview-gallery" aria-label="Imágenes del producto"></div>
+                <button type="button" class="preview-img-arrow img-prev" aria-label="Imagen anterior">${ARROW_SVG}</button>
+                <button type="button" class="preview-img-arrow img-next" aria-label="Imagen siguiente">${ARROW_SVG}</button>
+                <div class="preview-dots"></div>
+            </div>
+
             <div class="preview-body">
-                <div class="preview-head">
-                    <h2 class="preview-title" id="preview_title"></h2>
-                    <p class="preview-price"></p>
-                </div>
+                <h2 class="preview-title" id="preview_title"></h2>
+                <p class="preview-price"></p>
                 <p class="preview-desc"></p>
+                <button type="button" class="preview-chat">Iniciar chat</button>
             </div>
         </div>
     `;
     document.body.appendChild(modal);
 
+    const panel = modal.querySelector(".preview-panel");
+    const media = modal.querySelector(".preview-media");
     const gallery = modal.querySelector(".preview-gallery");
+    const dotsBox = modal.querySelector(".preview-dots");
+    const prevBtn = modal.querySelector(".img-prev");
+    const nextBtn = modal.querySelector(".img-next");
     const titleEl = modal.querySelector(".preview-title");
     const priceEl = modal.querySelector(".preview-price");
     const descEl = modal.querySelector(".preview-desc");
+    const chatBtn = modal.querySelector(".preview-chat");
     const closeBtn = modal.querySelector(".preview-close");
+
+    let current = null;
     let viewers = [];
+    let tiles = [];
+    let active = 0;
+
+    function currentIndex() {
+        return gallery.clientWidth ? Math.round(gallery.scrollLeft / gallery.clientWidth) : 0;
+    }
+
+    function updateControls() {
+        active = Math.max(0, Math.min(tiles.length - 1, currentIndex()));
+        prevBtn.disabled = active === 0;
+        nextBtn.disabled = active === tiles.length - 1;
+        [...dotsBox.children].forEach((d, i) => d.classList.toggle("on", i === active));
+    }
+
+    function goTo(i) {
+        i = Math.max(0, Math.min(tiles.length - 1, i));
+        gallery.scrollTo({ left: i * gallery.clientWidth, behavior: "smooth" });
+    }
 
     function open(prod) {
-        gallery.innerHTML = "";
+        current = prod;
         viewers.forEach(v => v.dispose());
         viewers = [];
+        gallery.innerHTML = "";
+        dotsBox.innerHTML = "";
 
-        gallery.classList.toggle("multiple", prod.media.length > 1);
-
-        const tiles = prod.media.map(item => {
+        tiles = prod.media.map((item, i) => {
             const tile = document.createElement("div");
             tile.className = "preview-tile";
             gallery.appendChild(tile);
+            if (prod.media.length > 1) {
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.setAttribute("aria-label", "Imagen " + (i + 1));
+                dot.addEventListener("click", () => goTo(i));
+                dotsBox.appendChild(dot);
+            }
             return { tile, item };
         });
+        media.classList.toggle("multiple", tiles.length > 1);
 
+        const price = formatPrice(prod.price);
         titleEl.textContent = prod.name;
-        priceEl.textContent = formatPrice(prod.price);
-        priceEl.classList.toggle("on-request", prod.price === null || prod.price === undefined);
+        priceEl.textContent = price;
+        priceEl.classList.toggle("on-request", price === "Price Under request");
         descEl.textContent = prod.desc || "";
         descEl.hidden = !prod.desc;
 
         modal.classList.add("open");
-        document.documentElement.style.overflow = "hidden";
         gallery.scrollLeft = 0;
-        modal.querySelector(".preview-panel").scrollTop = 0;
+        panel.scrollTop = 0;
 
-        // Los tiles se rellenan con el modal ya visible (el visor 3D necesita medir su tamaño)
+        // Se rellenan con la ventana ya visible (el visor 3D necesita medir su tamaño)
         tiles.forEach(({ tile, item }) => {
             if (item.kind === "model") {
                 viewers.push(new ModelViewer(tile, item.url, item.ext));
+                const badge = document.createElement("span");
+                badge.className = "preview-badge-3d";
+                badge.textContent = "3D";
+                tile.appendChild(badge);
             } else {
                 const img = document.createElement("img");
                 img.alt = prod.name;
@@ -618,21 +665,57 @@ function createPreviewModal() {
             }
         });
 
+        updateControls();
         closeBtn.focus({ preventScroll: true });
     }
 
     function close() {
         if (!modal.classList.contains("open")) return;
         modal.classList.remove("open");
-        document.documentElement.style.overflow = "";
         viewers.forEach(v => v.dispose());
         viewers = [];
         gallery.innerHTML = "";
+        current = null;
     }
 
+    let scrollRaf = null;
+    gallery.addEventListener("scroll", () => {
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => { scrollRaf = null; updateControls(); });
+    }, { passive: true });
+
+    prevBtn.addEventListener("click", () => goTo(active - 1));
+    nextBtn.addEventListener("click", () => goTo(active + 1));
     closeBtn.addEventListener("click", close);
     modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+
+    document.addEventListener("keydown", (e) => {
+        if (!modal.classList.contains("open")) return;
+        if (e.key === "Escape") close();
+        else if (e.key === "ArrowLeft") goTo(active - 1);
+        else if (e.key === "ArrowRight") goTo(active + 1);
+    });
+
+    // Que la rueda/el dedo sobre el fondo no muevan la página de detrás
+    modal.addEventListener("wheel", (e) => {
+        if (!panel.contains(e.target)) e.preventDefault();
+    }, { passive: false });
+    modal.addEventListener("touchmove", (e) => {
+        if (!panel.contains(e.target)) e.preventDefault();
+    }, { passive: false });
+
+    chatBtn.addEventListener("click", async () => {
+        const prod = current;
+        close();
+        if (!prod) return;
+        if (!currentUser) {
+            pendingProduct = prod;
+            openAuthModal();
+            return;
+        }
+        await openChatForProduct(prod);
+        changePage(1);
+    });
 
     modal.openFor = open;
     return modal;

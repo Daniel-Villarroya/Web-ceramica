@@ -9,15 +9,7 @@ const btnChat = document.getElementById("chat_button");
 const main_page = document.getElementById("main_page");
 const chat_page = document.getElementById("chat_page");
 
-const myProducts = [
-    { name: "Jarrón de Arcilla", desc: "Un jarrón artesanal precioso.", img: "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=500&q=60" },
-    { name: "Plato Decorativo", desc: "Cerámica esmaltada azul.", img: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=500&q=60" },
-    { name: "Juego de Tazas", desc: "Tazas perfectas para café.", img: "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=500&q=60" },
-    { name: "Bote de Flores", desc: "Minimalismo en su estado puro.", img: "https://images.unsplash.com/photo-1581783330310-3574756353d2?auto=format&fit=crop&w=500&q=60" },
-    { name: "Bote de Flore", desc: "Minimalismo en su estado puro.", img: "https://images.unsplash.com/photo-1581783330310-3574756353d2?auto=format&fit=crop&w=500&q=60" },
-    { name: "Bote de Flore", desc: "Minimalismo en su estado puro.", img: "https://images.unsplash.com/photo-1581783330310-3574756353d2?auto=format&fit=crop&w=500&q=60" },
-    { name: "Bote de Flore", desc: "Minimalismo en su estado puro.", img: "https://images.unsplash.com/photo-1581783330310-3574756353d2?auto=format&fit=crop&w=500&q=60" }
-];
+const myProducts = [];
 
 function renderProducts(products) {
     const container = document.getElementById('product_grid');
