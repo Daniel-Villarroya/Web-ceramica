@@ -10,14 +10,12 @@ if (typeof db === "undefined") {
 const btnExplore = document.getElementById("explore_button");
 const elementToScroll = document.getElementById("product_grid");
 const btnHome = document.getElementById("home_button");
-const btnChat = document.getElementById("chat_button");
-const main_page = document.getElementById("main_page");
-const chat_page = document.getElementById("chat_page");
+
+// Enlace de WhatsApp para contactar sobre las piezas
+const WHATSAPP_URL = "https://wa.me/34679793227";
 
 let currentUser = null;
 let currentProfile = null;
-let adminUserId = null;
-let pendingProduct = null; // producto que se quería chatear antes de iniciar sesión
 
 const PLACEHOLDER_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">' +
@@ -50,7 +48,7 @@ function createAuthModal() {
         <div style="background: white; padding: 28px; border-radius: 18px; width: 90%; max-width: 380px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.25);">
             <button id="close_auth_modal" type="button" aria-label="Cerrar" style="position: absolute; top: 14px; right: 16px; background: none; border: none; font-size: 22px; cursor: pointer; color: #6B7A87;">×</button>
             <h3 id="auth_modal_title" style="color: #0C243D; margin-bottom: 6px; font-size: 1.35rem;">Iniciar Sesión</h3>
-            <p id="auth_modal_sub" style="color: #6B7A87; font-size: 0.9rem; margin-bottom: 18px;">Accede para chatear con Mohan Ceramics.</p>
+            <p id="auth_modal_sub" style="color: #6B7A87; font-size: 0.9rem; margin-bottom: 18px;">Accede a tu cuenta de Mohan Ceramics.</p>
             <form id="auth_form" style="display: flex; flex-direction: column; gap: 12px;">
                 <div id="auth_name_group" style="display: none; flex-direction: column; gap: 4px;">
                     <label for="auth_username" style="${labelStyle}">Nombre de usuario</label>
@@ -189,14 +187,7 @@ logoutBtn.addEventListener("click", async () => {
 function handleSignedOut() {
     currentUser = null;
     currentProfile = null;
-    chats = [];
-    activeChatId = null;
-    activeProductId = null;
-    if (realtimeChannel) { db.removeChannel(realtimeChannel); realtimeChannel = null; }
     updateAuthUI();
-    renderChatList();
-    renderConversation();
-    changePage(0);
 }
 
 async function onUserLoggedIn(user, preferredName) {
@@ -218,22 +209,9 @@ async function onUserLoggedIn(user, preferredName) {
     currentProfile = perfil;
     if (userNameLabel) userNameLabel.textContent = perfil?.user_name || user.email.split("@")[0];
     updateAuthUI();
-
-    await loadUserChats();
-    subscribeToRealtimeMessages();
-
-    if (pendingProduct) {
-        const prod = pendingProduct;
-        pendingProduct = null;
-        await openChatForProduct(prod);
-        changePage(1);
-    }
 }
 
 async function initSession() {
-    const { data: adminData } = await db.from("users").select("id").eq("admin", true).limit(1).maybeSingle();
-    if (adminData) adminUserId = adminData.id;
-
     const { data: { session } } = await db.auth.getSession();
     if (session && session.user) await onUserLoggedIn(session.user);
     else updateAuthUI();
@@ -456,10 +434,9 @@ function renderProducts(products) {
                 <div class="img-arrow-circle arrow-next">${ARROW_SVG}</div>
             </div>
 
-            <button class="card-button" type="button">
-                <h4 class="card-button-text">Iniciar chat</h4>
-                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" class="card-button-x"><path d="M19 5L5 19M5.00001 5L19 19" stroke="white" stroke-width="1.248" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-            </button>
+            <a class="card-button" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">
+                <h4 class="card-button-text">Contactar</h4>
+            </a>
         `;
 
         const mediaBox = card.querySelector(".card-media");
@@ -508,16 +485,8 @@ function renderProducts(products) {
             showMedia();
         });
 
-        card.querySelector(".card-button").addEventListener("click", async (e) => {
-            e.stopPropagation(); // que no abra también la previsualización
-            if (!currentUser) {
-                pendingProduct = prod;
-                openAuthModal();
-                return;
-            }
-            await openChatForProduct(prod);
-            changePage(1);
-        });
+        // El enlace de WhatsApp solo abre WhatsApp: que el clic no abra también la previsualización
+        card.querySelector(".card-button").addEventListener("click", (e) => e.stopPropagation());
 
         // Clic en la tarjeta (o Enter con el teclado) -> previsualización
         card.tabIndex = 0;
@@ -540,7 +509,7 @@ function renderProducts(products) {
    PRECIO + PREVISUALIZACIÓN DE PRODUCTO
    ============================================================================ */
 // price = null en la base de datos significa "Under request".
-// En la tarjeta (short = true) se muestra solo "Under request" para que no choque con "Iniciar chat".
+// En la tarjeta (short = true) se muestra solo "Under request" para que no choque con "Contactar".
 function formatPrice(price, short = false) {
     if (price === null || price === undefined || price === "" || isNaN(Number(price))) return short ? "Under request" : "Price Under request";
     const n = Number(price);
@@ -553,7 +522,7 @@ function formatPrice(price, short = false) {
 }
 
 // Ventana flotante centrada con toda la información de UNA pieza:
-// fotos (lista con scroll horizontal), título, precio, descripción y botón de chat.
+// fotos (lista con scroll horizontal), título, precio, descripción y botón de contacto.
 function createPreviewModal() {
     const modal = document.createElement("div");
     modal.id = "preview_modal";
@@ -576,7 +545,7 @@ function createPreviewModal() {
                 <h2 class="preview-title" id="preview_title"></h2>
                 <p class="preview-price"></p>
                 <p class="preview-desc"></p>
-                <button type="button" class="preview-chat">Iniciar chat</button>
+                <a class="preview-chat" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">Contactar</a>
             </div>
         </div>
     `;
@@ -591,7 +560,6 @@ function createPreviewModal() {
     const titleEl = modal.querySelector(".preview-title");
     const priceEl = modal.querySelector(".preview-price");
     const descEl = modal.querySelector(".preview-desc");
-    const chatBtn = modal.querySelector(".preview-chat");
     const closeBtn = modal.querySelector(".preview-close");
 
     let current = null;
@@ -704,19 +672,6 @@ function createPreviewModal() {
         if (!panel.contains(e.target)) e.preventDefault();
     }, { passive: false });
 
-    chatBtn.addEventListener("click", async () => {
-        const prod = current;
-        close();
-        if (!prod) return;
-        if (!currentUser) {
-            pendingProduct = prod;
-            openAuthModal();
-            return;
-        }
-        await openChatForProduct(prod);
-        changePage(1);
-    });
-
     modal.openFor = open;
     return modal;
 }
@@ -727,390 +682,11 @@ function openProductPreview(prod) { previewModal.openFor(prod); }
 /* ============================================================================
    NAVEGACIÓN
    ============================================================================ */
-chat_page.style.display = "none";
-
-function changePage(pageToChangeTo) {
-    if (pageToChangeTo == 0) {
-        main_page.style.display = "block";
-        chat_page.style.display = "none";
-    } else if (pageToChangeTo == 1) {
-        if (!currentUser) {
-            openAuthModal();
-            return;
-        }
-        main_page.style.display = "none";
-        chat_page.style.display = "block";
-        scrollMessagesToBottom(false);
-    } else if (pageToChangeTo == 2) {
-        openAuthModal();
-    }
-}
-
-btnHome.addEventListener("click", () => changePage(0));
-btnChat.addEventListener("click", () => changePage(1));
+btnHome.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 btnExplore.addEventListener("click", () => {
     if (elementToScroll) elementToScroll.scrollIntoView({ behavior: "smooth", block: "start" });
 });
-
-/* ============================================================================
-   CHAT REAL CON SUPABASE
-   ============================================================================ */
-const chat_list = document.getElementById("chat_list");
-const message_list = document.getElementById("message_list");
-const conversation_avatar = document.getElementById("conversation_avatar");
-const conversation_title = document.getElementById("conversation_title");
-const chat_form = document.getElementById("chat-bar");
-const chat_text = document.getElementById("chat-bar-text");
-const send_button = document.getElementById("send_button");
-
-let chats = [];
-let activeChatId = null;
-let activeProductId = null;
-let realtimeChannel = null;
-const chatProductHint = {}; // chatId -> productId (para chats nuevos aún sin mensajes)
-
-function getChat(id) { return chats.find(c => c.id === id); }
-function chatUpdated(chat) { return chat.messages.length ? chat.messages[chat.messages.length - 1].ts : chat.created; }
-function formatClock(ts) { return new Date(ts).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); }
-
-function formatChatTime(ts) {
-    const now = new Date();
-    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    if (ts >= startToday) return formatClock(ts);
-    if (ts >= startToday - 86400000) return "ayer";
-    return new Date(ts).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" });
-}
-
-function scrollMessagesToBottom(smooth = true) {
-    message_list.scrollTo({ top: message_list.scrollHeight, behavior: smooth ? "smooth" : "auto" });
-}
-
-async function loadUserChats() {
-    if (!currentUser) return;
-
-    const { data: userChats, error } = await db
-        .from("chats")
-        .select(`id, created_at, user1_id, user2_id, messages ( id, sender_id, product_id, text, send_date, viewed )`)
-        .or(`user1_id.eq.${currentUser.id},user2_id.eq.${currentUser.id}`)
-        .order("created_at", { ascending: false });
-
-    if (error) { console.error(error); return; }
-
-    // Nombres de la otra persona (por si el chat no está ligado a un producto)
-    const otherIds = [...new Set((userChats || []).map(c => c.user1_id === currentUser.id ? c.user2_id : c.user1_id))];
-    const names = {};
-    if (otherIds.length) {
-        const { data: others } = await db.from("users").select("id, user_name").in("id", otherIds);
-        (others || []).forEach(u => { names[u.id] = u.user_name; });
-    }
-
-    chats = (userChats || []).map(c => {
-        const sortedMsgs = (c.messages || []).sort((a, b) => new Date(a.send_date) - new Date(b.send_date));
-        const lastWithProd = [...sortedMsgs].reverse().find(m => m.product_id);
-        const productId = lastWithProd ? lastWithProd.product_id : (chatProductHint[c.id] || null);
-        const linkedProd = productId ? myProducts.find(p => p.id === productId) : null;
-        const otherId = c.user1_id === currentUser.id ? c.user2_id : c.user1_id;
-
-        return {
-            id: c.id,
-            title: linkedProd ? linkedProd.name : (names[otherId] || "Mohan Ceramics"),
-            img: linkedProd ? linkedProd.img : PLACEHOLDER_IMG,
-            productId: linkedProd ? linkedProd.id : null,
-            unread: sortedMsgs.filter(m => m.sender_id !== currentUser.id && !m.viewed).length,
-            created: new Date(c.created_at).getTime(),
-            messages: sortedMsgs.map(m => ({
-                id: m.id,
-                from: m.sender_id === currentUser.id ? "me" : "them",
-                text: m.text,
-                ts: new Date(m.send_date).getTime()
-            }))
-        };
-    });
-
-    if (!getChat(activeChatId)) activeChatId = chats.length ? chats[0].id : null;
-    const active = getChat(activeChatId);
-    activeProductId = active ? active.productId : null;
-
-    renderChatList();
-    renderConversation();
-}
-
-function subscribeToRealtimeMessages() {
-    if (realtimeChannel) db.removeChannel(realtimeChannel);
-
-    realtimeChannel = db
-        .channel("public-user-messages")
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
-            const newMsg = payload.new;
-            const chat = getChat(newMsg.chat_id);
-            if (!chat) {
-                await loadUserChats();
-                return;
-            }
-            if (chat.messages.some(m => m.id === newMsg.id)) return;
-            const from = newMsg.sender_id === currentUser.id ? "me" : "them";
-            addMessageToUI(newMsg.chat_id, from, newMsg.text, new Date(newMsg.send_date).getTime(), newMsg.id);
-
-            // Si ese chat está abierto, el mensaje ya se ha visto
-            if (from === "them" && newMsg.chat_id === activeChatId && chat_page.style.display !== "none") {
-                chat.unread = 0;
-                renderChatList();
-                await db.from("messages").update({ viewed: true }).eq("id", newMsg.id);
-            }
-        })
-        .subscribe();
-}
-
-function renderChatList() {
-    chat_list.innerHTML = "";
-
-    if (chats.length === 0) {
-        chat_list.innerHTML = '<li style="padding: 20px; text-align: center; color: #6B7A87; font-size: 0.9rem;">Aún no tienes conversaciones. Pulsa «Iniciar chat» en cualquier pieza.</li>';
-        return;
-    }
-
-    [...chats].sort((a, b) => chatUpdated(b) - chatUpdated(a)).forEach(chat => {
-        const item = document.createElement("li");
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "chat_item";
-        button.setAttribute("aria-current", chat.id === activeChatId ? "true" : "false");
-        button.setAttribute("aria-label", "Abrir chat de " + chat.title);
-        button.addEventListener("click", () => selectChat(chat.id));
-
-        const avatar = document.createElement("img");
-        avatar.className = "chat_avatar";
-        avatar.src = chat.img;
-        avatar.alt = "";
-
-        const text = document.createElement("span");
-        text.className = "chat_item_text";
-
-        const title = document.createElement("strong");
-        title.className = "chat_item_title";
-        title.textContent = chat.title;
-
-        const preview = document.createElement("span");
-        preview.className = "chat_preview";
-        const last = chat.messages[chat.messages.length - 1];
-        preview.textContent = last ? (last.from === "me" ? "Tú: " : "") + last.text : "Chat nuevo";
-
-        text.appendChild(title);
-        text.appendChild(preview);
-
-        const meta = document.createElement("span");
-        meta.className = "chat_item_meta";
-
-        if (last) {
-            const time = document.createElement("time");
-            time.className = "chat_time";
-            time.textContent = formatChatTime(last.ts);
-            meta.appendChild(time);
-        }
-
-        if (chat.unread > 0) {
-            const badge = document.createElement("span");
-            badge.className = "chat_badge";
-            badge.textContent = chat.unread;
-            meta.appendChild(badge);
-        }
-
-        button.appendChild(avatar);
-        button.appendChild(text);
-        button.appendChild(meta);
-        item.appendChild(button);
-        chat_list.appendChild(item);
-    });
-}
-
-function createMessageItem(msg, isNew) {
-    const item = document.createElement("li");
-    item.className = "message " + (msg.from === "me" ? "mine" : "theirs") + (isNew ? " new" : "");
-
-    const bubble = document.createElement("p");
-    bubble.className = "bubble";
-    bubble.textContent = msg.text;
-
-    const time = document.createElement("time");
-    time.className = "message_time";
-    time.textContent = formatClock(msg.ts);
-
-    item.appendChild(bubble);
-    item.appendChild(time);
-    return item;
-}
-
-function renderConversation() {
-    const chat = getChat(activeChatId);
-    message_list.innerHTML = "";
-
-    if (!chat) {
-        conversation_title.textContent = "Mohan Ceramics";
-        conversation_avatar.removeAttribute("src");
-        const emptyHint = document.createElement("li");
-        emptyHint.className = "chat_hint";
-        emptyHint.textContent = "Selecciona un producto del catálogo para iniciar una conversación con el taller.";
-        message_list.appendChild(emptyHint);
-        return;
-    }
-
-    conversation_avatar.src = chat.img;
-    conversation_title.textContent = chat.title;
-
-    if (chat.messages.length === 0) {
-        const hint = document.createElement("li");
-        hint.className = "chat_hint";
-        hint.textContent = "Escribe tu primer mensaje sobre «" + chat.title + "».";
-        message_list.appendChild(hint);
-    } else {
-        chat.messages.forEach(msg => message_list.appendChild(createMessageItem(msg, false)));
-    }
-    scrollMessagesToBottom(false);
-}
-
-async function selectChat(id) {
-    const chat = getChat(id);
-    if (!chat) return;
-
-    activeChatId = id;
-    activeProductId = chat.productId || null;
-    chat.unread = 0;
-    renderChatList();
-    renderConversation();
-
-    if (currentUser) {
-        await db.from("messages")
-            .update({ viewed: true })
-            .eq("chat_id", id)
-            .neq("sender_id", currentUser.id)
-            .eq("viewed", false);
-    }
-}
-
-function addMessageToUI(chatId, from, text, ts = Date.now(), msgId = null) {
-    const chat = getChat(chatId);
-    if (!chat) return;
-    if (msgId && chat.messages.some(m => m.id === msgId)) return; // evita duplicados (insert + realtime)
-
-    const msg = { id: msgId, from, text, ts };
-    chat.messages.push(msg);
-
-    if (chatId === activeChatId) {
-        const hint = message_list.querySelector(".chat_hint");
-        if (hint) hint.remove();
-        message_list.appendChild(createMessageItem(msg, true));
-        scrollMessagesToBottom();
-    } else if (from === "them") {
-        chat.unread = (chat.unread || 0) + 1;
-    }
-    renderChatList();
-}
-
-async function sendMessage() {
-    const text = chat_text.value.trim();
-    if (!text || !currentUser || !activeChatId) return;
-
-    chat_text.value = "";
-    resizeTextarea();
-    send_button.disabled = true;
-    chat_text.focus();
-
-    const { data: inserted, error } = await db
-        .from("messages")
-        .insert({
-            chat_id: activeChatId,
-            product_id: activeProductId,
-            sender_id: currentUser.id,
-            text: text
-        })
-        .select()
-        .single();
-
-    if (error) {
-        console.error(error);
-        chat_text.value = text; // no se pierde lo escrito
-        resizeTextarea();
-        send_button.disabled = false;
-        alert("No se pudo enviar el mensaje.");
-        return;
-    }
-
-    if (inserted) {
-        addMessageToUI(activeChatId, "me", inserted.text, new Date(inserted.send_date).getTime(), inserted.id);
-    }
-}
-
-function resizeTextarea() {
-    chat_text.style.height = "auto";
-    chat_text.style.height = Math.min(chat_text.scrollHeight, 150) + "px";
-}
-
-chat_text.addEventListener("input", () => {
-    resizeTextarea();
-    send_button.disabled = chat_text.value.trim() === "";
-});
-
-chat_text.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        sendMessage();
-    }
-});
-
-chat_form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    sendMessage();
-});
-
-async function openChatForProduct(prod) {
-    if (!currentUser) {
-        pendingProduct = prod;
-        openAuthModal();
-        return;
-    }
-
-    const targetId = prod.sellerId || adminUserId;
-    if (!targetId) {
-        alert("No hay ningún administrador disponible en este momento.");
-        return;
-    }
-    if (targetId === currentUser.id) {
-        alert("Este producto es tuyo; no puedes abrir un chat contigo mismo.");
-        return;
-    }
-
-    const { data: existingChat } = await db
-        .from("chats")
-        .select("id")
-        .or(`and(user1_id.eq.${currentUser.id},user2_id.eq.${targetId}),and(user1_id.eq.${targetId},user2_id.eq.${currentUser.id})`)
-        .limit(1)
-        .maybeSingle();
-
-    let chatId = existingChat?.id;
-
-    if (!chatId) {
-        const { data: newChat, error } = await db
-            .from("chats")
-            .insert({ user1_id: currentUser.id, user2_id: targetId })
-            .select("id")
-            .single();
-
-        if (error) {
-            console.error(error);
-            alert("Error al iniciar la conversación.");
-            return;
-        }
-        chatId = newChat.id;
-    }
-
-    chatProductHint[chatId] = prod.id;
-    await loadUserChats();
-    activeProductId = prod.id;
-    await selectChat(chatId);
-    const chat = getChat(chatId);
-    if (chat) { chat.productId = prod.id; chat.title = prod.name; chat.img = prod.img; renderChatList(); renderConversation(); }
-}
 
 (async function initPublicApp() {
     if (typeof db === "undefined") {
@@ -1118,8 +694,6 @@ async function openChatForProduct(prod) {
         return;
     }
     updateAuthUI();
-    renderChatList();
-    renderConversation();
     await fetchProductsFromDB();
     await initSession();
 })();

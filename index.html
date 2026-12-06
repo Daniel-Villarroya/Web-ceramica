@@ -75,9 +75,6 @@
                         <button id="home_button">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" id="home_icon"><path d="M21 20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V9.48907C3 9.18048 3.14247 8.88917 3.38606 8.69972L11.3861 2.47749C11.7472 2.19663 12.2528 2.19663 12.6139 2.47749L20.6139 8.69972C20.8575 8.88917 21 9.18048 21 9.48907V20Z"></path></svg>
                         </button>
-                        <button id="chat_button">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" id="chat_icon"><path d="M7.29117 20.8242L2 22L3.17581 16.7088C2.42544 15.3056 2 13.7025 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C10.2975 22 8.6944 21.5746 7.29117 20.8242Z"></path></svg>
-                        </button>
 
                         <div class="vertical_separator"></div>
 
@@ -120,45 +117,6 @@
                 </section>
             </div>
 
-            <section id="chat_page">
-                <section id="chat_layout">
-                    <!-- Conversación -->
-                    <section id="conversation" aria-label="Conversación">
-                        <header id="conversation_header">
-                            <img id="conversation_avatar" class="chat_avatar" alt="">
-                            <hgroup id="conversation_heading">
-                                <h2 id="conversation_title">Chat</h2>
-                                <p id="conversation_subtitle">Mohan Ceramics</p>
-                            </hgroup>
-                        </header>
-
-                        <ol id="message_list" role="log" aria-live="polite"></ol>
-
-                        <form id="chat-bar" autocomplete="off">
-                            <button type="button" id="add-file-button" title="Añade un archivo">
-                        <span id="add-file-menu">
-                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <circle cx="12" cy="13" r="3" stroke="#1C274C" stroke-width="0.528"></circle> <path d="M10.0001 19.9999H14.0001C16.809 19.9999 18.2135 19.9999 19.2224 19.3258C19.6591 19.0339 20.0341 18.6589 20.326 18.2222C21.0001 17.2133 21.0001 15.8088 21.0001 12.9999C21.0001 10.191 21 8.78673 20.3258 7.77783C20.034 7.34107 19.659 6.96607 19.2222 6.67423C18.2133 6.00011 16.8089 6.00011 14 6.00011H9.99995C7.19103 6.00011 5.78656 6.00011 4.77767 6.67423C4.34091 6.96607 3.96591 7.34107 3.67407 7.77783C3.0001 8.7865 3.0001 10.1903 3.0001 12.998L3.0001 12.9999C3.0001 15.8088 3.0001 17.2133 3.67422 18.2222C3.96605 18.6589 4.34106 19.0339 4.77782 19.3258C5.78671 19.9999 7.19117 19.9999 10.0001 19.9999Z" stroke="#1C274C" stroke-width="0.528"></path> <path d="M18 10H17.5" stroke="#1C274C" stroke-width="0.528" stroke-linecap="round"></path> <path d="M14.5 3.5H9.5" stroke="#1C274C" stroke-width="0.528" stroke-linecap="round"></path> </g></svg>
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" id="add-file-x"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M19 5L5 19M5.00001 5L19 19" stroke="black" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
-                    </button>
-
-                            <textarea placeholder="Empieza a escribir..." id="chat-bar-text" rows="1" aria-label="Mensaje"></textarea>
-
-                            <button type="submit" id="send_button" aria-label="Enviar mensaje" disabled>
-                                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M3.4 20.4 21 12 3.4 3.6 3 10l12 2-12 2z"></path></svg>
-                            </button>
-                        </form>
-                    </section>
-
-                    <!-- Columna de chats -->
-                    <aside id="chat_list_panel" aria-label="Tus chats">
-                        <header id="chat_list_header">
-                            <h2>Chats</h2>
-                        </header>
-                        <ul id="chat_list"></ul>
-                    </aside>
-                </section>
-            </section>
         </main>
     </body>
 </html>
