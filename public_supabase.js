@@ -682,7 +682,37 @@ function createPreviewModal() {
 }
 
 const previewModal = createPreviewModal();
-function openProductPreview(prod) { previewModal.openFor(prod); }
+function openProductPreview(prod) {
+    previewModal.openFor(prod);
+    trackProductView(prod);
+}
+
+/* ============================================================================
+   ESTADÍSTICAS (visitas a la web y aperturas de cada producto)
+   Si algo falla (sin conexión, tablas sin crear...) la web sigue funcionando igual.
+   ============================================================================ */
+// Una visita por sesión del navegador: recargar la página no cuenta como visita nueva
+async function trackSiteVisit() {
+    try {
+        if (sessionStorage.getItem("mc_visit_counted")) return;
+        const { error } = await db.from("site_visits").insert({});
+        if (error) { console.warn("No se pudo guardar la visita:", error.message); return; }
+        sessionStorage.setItem("mc_visit_counted", "1");
+    } catch (e) {
+        console.warn("No se pudo guardar la visita:", e);
+    }
+}
+
+// Cada vez que alguien abre un producto se guarda una fila
+async function trackProductView(prod) {
+    try {
+        if (!prod || prod.id === undefined || prod.id === null) return;
+        const { error } = await db.from("product_views").insert({ product_id: prod.id });
+        if (error) console.warn("No se pudo guardar la vista del producto:", error.message);
+    } catch (e) {
+        console.warn("No se pudo guardar la vista del producto:", e);
+    }
+}
 
 /* ============================================================================
    NAVEGACIÓN
@@ -699,6 +729,7 @@ btnExplore.addEventListener("click", () => {
         return;
     }
     updateAuthUI();
+    trackSiteVisit();
     await fetchProductsFromDB();
     await initSession();
 })();
