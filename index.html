@@ -65,58 +65,56 @@
 
         <!------------------------------------------------------------------------------->
         <main id="web_content">
-            <div id="up_bar1">
-                <div id="up_bar2">
-                    <div id="company_logo">
-                       <img src="Images/logo.png" alt="The logo of the artist"/>
-                    </div>
-        
-                    <div id="right_menu">
-                        <button id="home_button">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" id="home_icon"><path d="M21 20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V9.48907C3 9.18048 3.14247 8.88917 3.38606 8.69972L11.3861 2.47749C11.7472 2.19663 12.2528 2.19663 12.6139 2.47749L20.6139 8.69972C20.8575 8.88917 21 9.18048 21 9.48907V20Z"></path></svg>
-                        </button>
-
-                        <div class="vertical_separator"></div>
-
-                        <button id="ig">
-                            <svg viewBox="0 0 256 256" id="ig_icon" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M128,84a44,44,0,1,0,44,44A44.04978,44.04978,0,0,0,128,84Zm0,80a36,36,0,1,1,36-36A36.04061,36.04061,0,0,1,128,164ZM172,32H84A52.059,52.059,0,0,0,32,84v88a52.059,52.059,0,0,0,52,52h88a52.059,52.059,0,0,0,52-52V84A52.059,52.059,0,0,0,172,32Zm44,140a44.04978,44.04978,0,0,1-44,44H84a44.04978,44.04978,0,0,1-44-44V84A44.04978,44.04978,0,0,1,84,40h88a44.04978,44.04978,0,0,1,44,44ZM188,76a8,8,0,1,1-8-8A8.00917,8.00917,0,0,1,188,76Z"></path>
-                            </svg>
-                        </button>
-
-                        <div class="vertical_separator"></div>
-
-                        <div id="user">
-                            <p style="font-family:'Times New Roman', Times, serif" id="user_name">Usuario</p>
-
-                            <div id="user_menu">
-                                <button class="user_menu_button" id="login_button">Iniciar Sesión</button>
-                                <button class="user_menu_button" id="logout_button">Cerrar Sesión</button>
-                            </div>
-                        </div>
-                    </div>
+            <header id="up_bar1">
+                <div id="company_logo">
+                    <img src="Images/logo.png" alt="The logo of the artist"/>
                 </div>
-            </div>
+            </header>
             
-            <div id="main_page">
+            <section id="main_page">
                 <div id="center_content">
                     <h1 id="company_name">Mohan Ceramics</h1>
-                    <p id="company_description">
+                    <p class="company_description">
+                        <span>High-temperature stoneware ceramic handicraft.</span> <br> <br>
+                        Handcrafted sculpture inspired by the beauty of colors and shapes. <br> <br>
+                        Unique pieces of semi-abstract figures, hand-modeled and fired at high temperature, with glazed or natural finishes.
+                    </p>
+                    <p id="desc_separator">
+                        __________________________________________________________________________________________________
+                    </p>
+                    <p class="company_description">
                         <span>High-temperature stoneware ceramic handicraft.</span> <br> <br>
                         Handcrafted sculpture inspired by the beauty of colors and shapes. <br> <br>
                         Unique pieces of semi-abstract figures, hand-modeled and fired at high temperature, with glazed or natural finishes.
                     </p>
                     <button id="explore_button">
-                        Explorar
+                        Explore products
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-down-icon lucide-move-down" id="explore_arrow"><path d="M8 18L12 22L16 18"/><path d="M12 2V22"/></svg>
                     </button>
                 </div>
 
                 <section class="product_container">
+                    <h5>
+                        Se envían fotos y videos de las piezas por Whatsapp sin compromiso. <br>
+                        ------------------------------------------------------------------------------------------ <br>
+                        More photos and videos can be sent in Whatsapp without compromise.
+                    </h5>
+
+                    <br>
+                    <br>
+
+                    <h5>
+                        Envío no incluido, precio bajo pedido. <br>
+                        -------------------------------------------------------- <br>
+                        Shipping not included, price under request.
+                    </h5>
                     <div id="product_grid"></div>
                 </section>
-            </div>
+            </section>
+            
+            <footer>
 
+            </footer>
         </main>
     </body>
 </html>

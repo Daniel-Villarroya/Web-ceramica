@@ -66,15 +66,6 @@ body{
     z-index: 11px;
 }
 
-.vertical_separator{
-    width: 1px;
-    height: 30px;
-    background-color: rgb(255, 255, 255);
-    align-self: center;
-    margin-right: 10px;
-    margin-left: 10px;
-}
-
 #company_logo{
     color: white;
     display: flex;
@@ -88,136 +79,6 @@ body{
 #company_logo img{
     height: 100%;
     width: 100%;
-}
-
-
-#home_button{
-    border: 0;
-    display:flex;
-    justify-content: center;
-    align-items: center;
-    margin-left: 6px;
-    height: 25px;
-    width: 30px
-}
-
-#home_button {
-    background-color: transparent; 
-    border: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    
-    width: 35px;  
-    height: 35px; 
-    
-    padding: 0;    
-    cursor: pointer;
-}
-
-#home_icon {
-    width: 100% !important; 
-    height: 100% !important; 
-    fill: none;
-    stroke: white;
-    transition: stroke 0.1s ease;
-}
-
-#home_button:hover #home_icon {
-    stroke: rgb(49, 200, 255) !important;
-    fill: rgb(49, 200, 255) !important;
-}
-
-#right_menu{
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap:-10px;
-    width: 300px;
-    height: 20px;
-}
-
-#user{  
-    position: relative;  
-    background: transparent;
-    border: none;
-    cursor: pointer;
-
-    width: 80px;
-    height: 30px;
-}
-
-
-#user_name{
-    font-size: larger;
-    margin-top: 4px;
-    transform: scale(1);
-    color: white;
-}
-
-#user_menu{
-    display: none;
-    position: absolute;
-    top: 100%;
-    right: -10px;
-    z-index: 50;
-
-    /* El padding superior hace de "puente" para que el hover no se pierda al bajar el ratón */
-    padding-top: 10px;
-    width: max-content;
-    min-width: 130px;
-    height: auto;
-    flex-direction: column;
-    align-items: stretch;
-}
-
-.user_menu_button{
-    position: static;
-    margin: 0;
-    padding: 10px 18px;
-
-    background: rgb(228, 228, 228);
-    color: rgb(12, 36, 61);
-    font-family: sans-serif;
-    font-size: 0.9rem;
-    text-align: center;
-    white-space: nowrap;
-    border: none;
-    border-radius: 25px;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.user_menu_button:hover{
-    background: rgb(49, 200, 255);
-    color: white;
-}
-
-#user:hover #user_menu,
-#user:focus-within #user_menu,
-#user.open #user_menu{
-    display: flex;
-}
-
-#ig{
-    display:flex;
-    justify-content: center;
-    align-items: center;
-    border: none;
-    background: transparent;
-    height: 35px;
-    width: 35px;
-}
-
-#ig_icon path{
-    fill: white;
-
-    transition: stroke 0.2s ease, fill 0.2s ease;
-}
-
-#ig:hover #ig_icon path{
-    fill: rgb(49, 200, 255);
 }
 
 #center_content{
@@ -238,7 +99,7 @@ body{
     margin-bottom: 20px;
 }
 
-#company_description{
+.company_description{
     text-shadow: 5px 5px 10px black;
     color: white;
     margin-bottom: 30px;
@@ -247,6 +108,13 @@ body{
 #company_description span{
     font-size: 1em;
     font-weight: bold;
+}
+
+#desc_separator{
+    color: white;
+    text-shadow: 10px 10px 10px black;
+    margin-top: -15px;
+    margin-bottom: 15px;
 }
 
 #explore_button{
@@ -286,13 +154,20 @@ body{
 
 .product_container{
     display:flex;
+    flex-direction: column;
     justify-content: center;
     position: absolute;
     min-height: 100vh;
     width: 100vw;
     margin-top: 100vh;
+    padding-top: 20px;
     background-color: rgb(37, 42, 47)
     
+}
+
+.product_container h5{
+    color: white;
+    margin-left: 50px;
 }
 
 #product_grid{
@@ -300,7 +175,7 @@ body{
     flex-wrap: wrap;
     justify-content: center;
     gap: 20px;
-    width: 80%;
+    width: 100%;
     margin-top: 40px;
     margin-bottom: 40px;
 }
@@ -752,6 +627,16 @@ body{
     font-size: 1.2rem;
     font-weight: bold;
     color: #0B76C2;
+}
+
+.preview-price.sold{
+    color: #D8453B;
+}
+
+.card-price.sold{
+    color: white;
+    background: rgba(216, 69, 59, 0.85);
+    border-color: rgba(216, 69, 59, 0.85);
 }
 
 .preview-price.on-request{

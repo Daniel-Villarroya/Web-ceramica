@@ -165,21 +165,24 @@ const logoutBtn = document.getElementById("logout_button");
 
 function updateAuthUI() {
     const logged = !!currentUser;
-    loginBtn.hidden = logged;
-    logoutBtn.hidden = !logged;
+    if (loginBtn) loginBtn.hidden = logged;
+    if (logoutBtn) logoutBtn.hidden = !logged;
     if (!logged && userNameLabel) userNameLabel.textContent = "Usuario";
 }
 
 // Menú de usuario: también se abre con clic/toque (móvil) y se cierra al pulsar fuera
+// (Si el menú de usuario no está en el HTML, todo esto simplemente no se activa)
 const userBox = document.getElementById("user");
-userBox.addEventListener("click", (e) => {
-    if (e.target.closest(".user_menu_button")) { userBox.classList.remove("open"); return; }
-    userBox.classList.toggle("open");
-});
-document.addEventListener("click", (e) => { if (!userBox.contains(e.target)) userBox.classList.remove("open"); });
+if (userBox) {
+    userBox.addEventListener("click", (e) => {
+        if (e.target.closest(".user_menu_button")) { userBox.classList.remove("open"); return; }
+        userBox.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => { if (!userBox.contains(e.target)) userBox.classList.remove("open"); });
+}
 
-loginBtn.addEventListener("click", openAuthModal);
-logoutBtn.addEventListener("click", async () => {
+if (loginBtn) loginBtn.addEventListener("click", openAuthModal);
+if (logoutBtn) logoutBtn.addEventListener("click", async () => {
     await db.auth.signOut();
     handleSignedOut();
 });
@@ -380,7 +383,7 @@ async function fetchProductsFromDB() {
 
     const { data, error } = await db
         .from("products")
-        .select(`id, title, description, price, seller_id, created_at, previews ( url, type )`)
+        .select(`*, previews ( url, type )`)
         .order("created_at", { ascending: false });
 
     if (error) {
@@ -397,6 +400,7 @@ async function fetchProductsFromDB() {
             name: item.title,
             desc: item.description || "",
             price: item.price === null || item.price === undefined ? null : Number(item.price),
+            sold: item.sold === true,
             sellerId: item.seller_id,
             media: media.length > 0 ? media : [{ kind: "image", url: PLACEHOLDER_IMG }],
             img: firstImage ? firstImage.url : PLACEHOLDER_IMG
@@ -427,7 +431,7 @@ function renderProducts(products) {
             <div class="card-info"><h4>${escapeHtml(prod.name)}</h4></div>
             <div class="card-text-fade"></div>
             <span class="badge-3d">3D</span>
-            <div class="card-price">${escapeHtml(formatPrice(prod.price, true))}</div>
+            <div class="card-price${prod.sold ? " sold" : ""}">${escapeHtml(prod.sold ? "Sold" : formatPrice(prod.price, true))}</div>
 
             <div class="img-arrows" style="${prod.media.length <= 1 ? "display:none;" : ""}">
                 <div class="img-arrow-circle arrow-prev">${ARROW_SVG}</div>
@@ -435,7 +439,7 @@ function renderProducts(products) {
             </div>
 
             <a class="card-button" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">
-                <h4 class="card-button-text">Contactar</h4>
+                <h4 class="card-button-text">Contact us</h4>
             </a>
         `;
 
@@ -545,7 +549,7 @@ function createPreviewModal() {
                 <h2 class="preview-title" id="preview_title"></h2>
                 <p class="preview-price"></p>
                 <p class="preview-desc"></p>
-                <a class="preview-chat" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">Contactar</a>
+                <a class="preview-chat" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">Contact us</a>
             </div>
         </div>
     `;
@@ -605,10 +609,11 @@ function createPreviewModal() {
         });
         media.classList.toggle("multiple", tiles.length > 1);
 
-        const price = formatPrice(prod.price);
+        const price = prod.sold ? "Sold" : formatPrice(prod.price);
         titleEl.textContent = prod.name;
         priceEl.textContent = price;
         priceEl.classList.toggle("on-request", price === "Price Under request");
+        priceEl.classList.toggle("sold", !!prod.sold);
         descEl.textContent = prod.desc || "";
         descEl.hidden = !prod.desc;
 
@@ -682,7 +687,7 @@ function openProductPreview(prod) { previewModal.openFor(prod); }
 /* ============================================================================
    NAVEGACIÓN
    ============================================================================ */
-btnHome.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+if (btnHome) btnHome.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 btnExplore.addEventListener("click", () => {
     if (elementToScroll) elementToScroll.scrollIntoView({ behavior: "smooth", block: "start" });

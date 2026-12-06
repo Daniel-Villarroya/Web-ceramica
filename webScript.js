@@ -3,11 +3,8 @@ console.log("Executing...");
 const btnExplore = document.getElementById("explore_button");
 const elementToScroll = document.getElementById("product_grid");
 
-const btnHome = document.getElementById("home_button");
-const btnChat = document.getElementById("chat_button");
 
 const main_page = document.getElementById("main_page");
-const chat_page = document.getElementById("chat_page");
 
 const myProducts = [];
 
