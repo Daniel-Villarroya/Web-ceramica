@@ -3,114 +3,275 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <title>Mohan Ceramics</title>
-        <link rel="stylesheet" href="webStyle.css">
+        <title>Mohan Ceramics App</title>
+        <meta name="description" content="Cerámica artesanal de Mohan Ceramics: catálogo de productos y estadísticas de ventas.">
+        <link rel="stylesheet" href="appStyle.css">
 
-        <!-- Carga ordenada de librerías y scripts, con CDN alternativo si el primero falla -->
-        <script>
-        (function () {
-            function load(urls) {
-                return new Promise(function (resolve, reject) {
-                    var i = 0;
-                    (function next() {
-                        if (i >= urls.length) { reject(new Error("No se pudo cargar: " + urls[0])); return; }
-                        var s = document.createElement("script");
-                        s.src = urls[i++];
-                        s.onload = resolve;
-                        s.onerror = function () { s.remove(); next(); };
-                        document.head.appendChild(s);
-                    })();
-                });
-            }
-            var domReady = new Promise(function (r) {
-                if (document.readyState !== "loading") r(); else document.addEventListener("DOMContentLoaded", r);
-            });
-            function fail(msg) {
-                console.error(msg);
-                domReady.then(function () {
-                    var grid = document.getElementById("product_grid");
-                    if (grid) grid.innerHTML = '<p style="color:white;font-family:sans-serif;">' + msg + '</p>';
-                });
-            }
+        
+        <!--Enlace a supabase-->
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+        <script src="supabase.js" defer></script>
+        <script src="admin_supabase.js" defer></script>
 
-            var three = "three@0.147.0";
-            var cdn = function (path) { return ["https://cdn.jsdelivr.net/npm/" + path, "https://unpkg.com/" + path]; };
+        
+        <script src="appScript.js" defer></script>
 
-            // 3D (opcional: si falla, solo se pierde el visor 3D)
-            var threeReady = load(cdn(three + "/build/three.min.js"))
-                .then(function () { return load(cdn(three + "/examples/js/loaders/GLTFLoader.js")); })
-                .then(function () { return load(cdn(three + "/examples/js/loaders/OBJLoader.js")); })
-                .then(function () { return load(cdn(three + "/examples/js/loaders/STLLoader.js")); })
-                .catch(function (e) { console.warn("Visor 3D no disponible:", e.message); });
+        <!-- Vincula la configuración PWA -->
+        <link rel="manifest" href="manifest.json">
 
-            // Supabase -> tu supabase.js (crea `db`) -> lógica pública
-            load(cdn("@supabase/supabase-js@2.45.4/dist/umd/supabase.js"))
-                .then(function () { return load(["supabase.js"]); })
-                .then(function () { return Promise.all([threeReady, domReady]); })
-                .then(function () { return load(["public_supabase.js"]); })
-                .catch(function (e) {
-                    fail("Error cargando la web: " + e.message + ". Revisa tu conexión y que supabase.js y public_supabase.js estén junto a web.html.");
-                });
-        })();
-        </script>
+        <!-- Configuración especial obligatoria para iOS (Oculta barras) -->
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="Mohan Ceramics">
+        <link rel="apple-touch-icon" href="icon-192.png">
     </head>
     
-    <body>
-        <div class="gallery_background">
-            <img src="Images/Background Carousel/1.jpg">
-            <img src="Images/Background Carousel/2.jpg">
-            <img src="Images/Background Carousel/3.jpg">    
-            <img src="Images/Background Carousel/4.jpg">
-        </div>
+    <body class="body">
+        <h1 class="visually_hidden">Mohan Ceramics</h1>
 
-        <!------------------------------------------------------------------------------->
-        <main id="web_content">
-            <header id="up_bar1">
-                <div id="company_logo">
-                    <img src="Images/logo.png" alt="The logo of the artist"/>
-                </div>
-            </header>
-            
-            <section id="main_page">
-                <div id="center_content">
-                    <h1 id="company_name">Mohan Ceramics</h1>
-                    <p class="company_description">
-                        <span>High-temperature stoneware ceramic handicraft.</span> <br> <br>
-                        Handcrafted sculpture inspired by the beauty of colors and shapes. <br> <br>
-                        Unique pieces of semi-abstract figures, hand-modeled and fired at high temperature, with glazed or natural finishes.
-                    </p>
-                    <hr id="desc_separator">
-                    <p class="company_description">
-                        <span>Artesanía en cerámica de gres cocida a alta temperatura.</span> 
-                        Escultura hecha a mano, inspirada en la belleza de los colores y las formas. <br> <br>
-                        Piezas únicas de figuras semiabstractas, modeladas a mano y cocidas a alta temperatura, con acabados esmaltados o naturales.
-                    </p>
-                    <button id="explore_button">
-                        Explore products
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-down-icon lucide-move-down" id="explore_arrow"><path d="M8 18L12 22L16 18"/><path d="M12 2V22"/></svg>
-                    </button>
-                </div>
+        <!-- BARRA DE NAVEGACIÓN -->
+        <footer id="container_background">
+            <nav id="options_container" aria-label="Navegación principal">
+                <span id="options_circle"></span>
+                
+                <button class="options_button" id="home_button" aria-label="Productos">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 48 48" id="home_icon" height="38" width="48"><g id="home-1--home-house-roof-shelter"><path id="Subtract" fill="#d1f0ff" fill-rule="evenodd" d="M20.5682 2.81246c2.1784 -0.99734 4.6852 -0.99734 6.8636 0 7.7657 3.5554 13.5513 8.64154 16.3373 11.38514 1.5022 1.4793 2.3049 3.4519 2.4175 5.4865 0.1388 2.5072 0.3134 6.5725 0.3134 11.1586 0 3.2363 -0.087 6.2126 -0.1868 8.5643 -0.1601 3.7688 -3.1695 6.7252 -6.9275 6.8541 -3.4773 0.1192 -8.6464 0.2389 -15.3857 0.2389s-11.9084 -0.1197 -15.38569 -0.2389c-3.75796 -0.1289 -6.76743 -3.0853 -6.92748 -6.8541C1.58696 37.0553 1.5 34.079 1.5 30.8427c0 -4.5861 0.17463 -8.6514 0.31339 -11.1586 0.1126 -2.0346 0.91528 -4.0072 2.41753 -5.4865C7.01693 11.454 12.8025 6.36786 20.5682 2.81246ZM16 36c-1.1046 0 -2 0.8954 -2 2s0.8954 2 2 2h16c1.1046 0 2 -0.8954 2 -2s-0.8954 -2 -2 -2H16Z" clip-rule="evenodd" stroke-width="1"></path></g></svg>
+                </button>
 
-                <section class="product_container">
-                    <h5>
-                        Se envían fotos y videos de las piezas por Whatsapp sin compromiso. <span class="text_separator"></span>
-                        More photos and videos can be sent in Whatsapp without compromise.
-                    </h5>
+                <button class="options_button" id="chats_button" aria-label="Chats">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="options_icon" id="chats_icon"><path fill="#d1f0ff" d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9.4l-4.7 4A.6.6 0 0 1 3.7 20.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"></path></svg>
+                </button>
 
-                    <br>
-                    <br>
+                <button class="options_button" id="add_product" aria-label="Añadir producto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14" class="options_icon" id="add_icon" height="14" width="14"><g id="add-1--expand-cross-buttons-button-more-remove-plus-add-+-mathematics-math"><path id="Union" fill="#d1f0ff" d="M8 1c0 -0.552285 -0.44772 -1 -1 -1S6 0.447715 6 1v5H1c-0.552285 0 -1 0.44772 -1 1s0.447715 1 1 1h5v5c0 0.5523 0.44772 1 1 1s1 -0.4477 1 -1V8h5c0.5523 0 1 -0.44772 1 -1s-0.4477 -1 -1 -1H8V1Z" clip-rule="evenodd" stroke-width="1"></path></g></svg>
+                </button>
+                
+                <button class="options_button" id="stats_button" aria-label="Estadísticas">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14" class="options_icon" id="stats_icon" height="14" width="14"><g id="signal-medium--smartphone-phone-mobile-device-iphone-signal-medium-wireless-bar-bars-android"><path id="Union" fill="#d1f0ff" fill-rule="evenodd" d="M8.33124 5H5.66876c-0.27614 0 -0.5 0.22386 -0.5 0.5v8c0 0.2761 0.22386 0.5 0.5 0.5h2.66248c0.27614 0 0.5 -0.2239 0.5 -0.5v-8c0 -0.27614 -0.22386 -0.5 -0.5 -0.5ZM3.16247 8H0.5c-0.276142 0 -0.5 0.22386 -0.5 0.5v5c0 0.2761 0.223857 0.5 0.5 0.5h2.66247c0.27615 0 0.5 -0.2239 0.5 -0.5v-5c0 -0.27614 -0.22385 -0.5 -0.5 -0.5Zm7.70373 4.5c-0.4142 0 -0.75 0.3358 -0.75 0.75s0.3358 0.75 0.75 0.75h2.3749c0.4142 0 0.75 -0.3358 0.75 -0.75s-0.3358 -0.75 -0.75 -0.75h-2.3749Z" clip-rule="evenodd" stroke-width="1"></path></g></svg>
+                </button>
 
-                    <h5>
-                        Envío no incluido, precio bajo pedido. <span class="text_separator"></span>
-                        Shipping not included, price under request.
-                    </h5>
-                    <div id="product_grid"></div>
+                <button class="options_button" id="user_button" aria-label="Usuario">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="options_icon" id="user_icon"><circle cx="12" cy="8" r="4.2" fill="#d1f0ff"></circle><path fill="#d1f0ff" d="M3.5 21c0-4.3 3.8-7 8.5-7s8.5 2.7 8.5 7a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z"></path></svg>
+                </button>
+            </nav>
+        </footer>
+
+        <!-- PÁGINAS PRINCIPALES (se cambian deslizando) -->
+        <main id="swipe_container">
+            <section class="page" id="home">
+                <h2 class="visually_hidden">Productos</h2>
+                <section id="product_scroller"></section>
+                <section id="product_grid"></section>
+            </section>
+
+            <section class="page" id="chats">
+                <section id="chats_content">
+                    <h2 class="stats_title">Chats</h2>
+
+                    <article class="stat_card" id="chats_prompt">
+                        <header class="stat_header">
+                            <h3>Inicia sesión</h3>
+                        </header>
+                        <p class="card_text">Entra con tu cuenta de administrador para ver y responder los chats con tus clientes.</p>
+                        <button type="button" id="go_login" class="primary_button">Ir a iniciar sesión</button>
+                    </article>
+
+                    <p class="empty_text" id="chats_status"></p>
+                    <ul id="chat_list"></ul>
                 </section>
             </section>
-            
-            <footer>
 
-            </footer>
+            <section class="page" id="stats">
+                <section id="stats_content">
+                    <h2 class="stats_title">Estadísticas</h2>
+
+                    <!-- Datos reales guardados por la web del cliente (tablas site_visits y product_views) -->
+                    <p class="empty_text" id="stats_status"></p>
+
+                    <article class="stat_card stats_block" hidden>
+                        <header class="stat_header">
+                            <h3>Visitas a la web este mes</h3>
+                            <p class="stat_total" id="views_total"></p>
+                        </header>
+                        <figure class="chart" id="views_chart"></figure>
+                    </article>
+
+                    <article class="stat_card stats_block" hidden>
+                        <header class="stat_header">
+                            <h3>Visitas por mes</h3>
+                            <p class="stat_total" id="year_total"></p>
+                        </header>
+                        <figure class="chart" id="months_chart"></figure>
+                    </article>
+
+                    <article class="stat_card stats_block" hidden>
+                        <header class="stat_header">
+                            <h3>Productos más vistos</h3>
+                            <p class="stat_total" id="product_views_total"></p>
+                        </header>
+                        <ol id="product_views_list"></ol>
+                    </article>
+                </section>
+            </section>
+
+            <section class="page" id="user">
+                <section id="user_content">
+                    <h2 class="stats_title">Usuario</h2>
+
+                    <form class="stat_card" id="login_form" novalidate>
+                        <header class="stat_header">
+                            <h3>Iniciar sesión</h3>
+                        </header>
+                        <p class="card_text">Entra con tu cuenta de administrador para gestionar tus productos y tus chats.</p>
+
+                        <label class="field_label" for="login_email">Correo electrónico</label>
+                        <input type="email" id="login_email" class="text_input" placeholder="tu@email.com" autocomplete="email" autocapitalize="none" spellcheck="false">
+
+                        <label class="field_label" for="login_password">Contraseña</label>
+                        <input type="password" id="login_password" class="text_input" placeholder="••••••••" autocomplete="current-password">
+
+                        <p id="login_notice" class="notice_text" role="status"></p>
+                        <p id="login_error" class="error_text" role="alert"></p>
+
+                        <button type="submit" id="login_submit" class="primary_button">Entrar</button>
+                        <button type="button" id="show_register" class="link_button">¿No tienes cuenta? Crear cuenta</button>
+                    </form>
+
+                    <form class="stat_card" id="register_form" novalidate hidden>
+                        <header class="stat_header">
+                            <h3>Crear cuenta</h3>
+                        </header>
+                        <p class="card_text">Crea tu cuenta. Para entrar en la app, un administrador tiene que activar después tus permisos.</p>
+
+                        <label class="field_label" for="reg_name">Nombre</label>
+                        <input type="text" id="reg_name" class="text_input" maxlength="40" placeholder="Tu nombre" autocomplete="name">
+
+                        <label class="field_label" for="reg_email">Correo electrónico</label>
+                        <input type="email" id="reg_email" class="text_input" placeholder="tu@email.com" autocomplete="email" autocapitalize="none" spellcheck="false">
+
+                        <label class="field_label" for="reg_password">Contraseña</label>
+                        <input type="password" id="reg_password" class="text_input" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+
+                        <label class="field_label" for="reg_password2">Repite la contraseña</label>
+                        <input type="password" id="reg_password2" class="text_input" placeholder="••••••••" autocomplete="new-password">
+
+                        <p id="reg_error" class="error_text" role="alert"></p>
+
+                        <button type="submit" id="register_submit" class="primary_button">Crear cuenta</button>
+                        <button type="button" id="show_login" class="link_button">¿Ya tienes cuenta? Iniciar sesión</button>
+                    </form>
+
+                    <article class="stat_card" id="account_card" hidden>
+                        <header class="account_header">
+                            <span class="chat_avatar account_avatar" id="account_initial" aria-hidden="true"></span>
+                            <hgroup>
+                                <h3 id="account_name"></h3>
+                                <p id="account_email"></p>
+                            </hgroup>
+                        </header>
+                        <p class="admin_badge">Administrador</p>
+                        <button type="button" id="logout_button" class="danger_button">Cerrar sesión</button>
+                    </article>
+                </section>
+            </section>
         </main>
+
+        <!-- CREAR / EDITAR PRODUCTO -->
+        <section class="floating_window" id="product_creator" role="dialog" aria-modal="true" aria-labelledby="creator_title">
+            <button class="close_button" id="close_creator" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="close_creator_icon"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g id="Menu / Close_SM"> <path id="Vector" d="M16 16L12 12M12 12L8 8M12 12L16 8M12 12L8 16" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g> </g></svg>
+            </button>
+
+            <form class="window_content" id="creator_form" novalidate>
+                <h2 class="window_title" id="creator_title">Nuevo producto</h2>
+
+                <fieldset class="field_group">
+                    <legend class="field_label">Imágenes</legend>
+                    <ul id="image_previews">
+                        <li class="add_image_tile" id="add_image_tile">
+                            <label for="image_input" aria-label="Añadir imagen">+</label>
+                        </li>
+                    </ul>
+                </fieldset>
+                <input type="file" id="image_input" accept="image/*" multiple hidden>
+
+                <label class="field_label" for="title_input">Título</label>
+                <input type="text" id="title_input" class="text_input" maxlength="60" placeholder="Ej: Jarrón de arcilla" autocomplete="off">
+
+                <label class="field_label" for="desc_input">Descripción</label>
+                <textarea id="desc_input" class="text_input" rows="4" maxlength="500" placeholder="Cuenta cómo es la pieza: medidas, material, acabado..."></textarea>
+                <p class="field_counter" id="desc_counter">0 / 500</p>
+
+                <label class="field_label" for="price_input">Precio</label>
+                <span class="price_row">
+                    <input type="text" id="price_input" class="text_input" inputmode="decimal" maxlength="10" placeholder="Ej: 45 o 45,50" autocomplete="off">
+                    <span class="price_currency">€</span>
+                </span>
+                <label class="check_row" for="price_request_input">
+                    <input type="checkbox" id="price_request_input">
+                    Under request (precio a consultar)
+                </label>
+                <label class="check_row sold_row" for="sold_input" id="sold_row">
+                    <input type="checkbox" id="sold_input">
+                    Marcar como vendido (en la web se verá "Sold" en vez del precio)
+                </label>
+
+                <label class="field_label" for="tag_input">Etiquetas</label>
+                <span class="tag_row">
+                    <input type="text" id="tag_input" class="text_input" maxlength="24" placeholder="Escribe y pulsa añadir" autocomplete="off">
+                    <button type="button" id="add_tag_button" class="secondary_button">Añadir</button>
+                </span>
+                <ul id="tag_list" class="tag_list"></ul>
+
+                <p id="creator_error" class="error_text" role="alert"></p>
+
+                <button type="submit" id="save_product" class="primary_button">Guardar producto</button>
+            </form>
+        </section>
+
+        <!-- VISTA DE PRODUCTO -->
+        <section class="floating_window" id="close_view" role="dialog" aria-modal="true" aria-labelledby="detail_title">
+            <button class="close_button" id="close_close_view" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="close_creator_icon"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g id="Menu / Close_SM"> <path id="Vector" d="M16 16L12 12M12 12L8 8M12 12L16 8M12 12L8 16" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g> </g></svg>
+            </button>
+
+            <article class="window_content" id="detail_content">
+                <section id="detail_gallery" aria-label="Imágenes del producto"></section>
+                <h2 class="window_title" id="detail_title"></h2>
+                <p class="detail_price" id="detail_price"></p>
+                <p class="detail_desc" id="detail_desc" hidden></p>
+                <ul id="detail_tags" class="tag_list"></ul>
+
+                <footer class="detail_actions">
+                    <button type="button" id="edit_product" class="primary_button">Editar</button>
+                    <button type="button" id="delete_product" class="danger_button">Borrar</button>
+                </footer>
+            </article>
+        </section>
+
+        <!-- CONVERSACIÓN DE UN CHAT -->
+        <section class="floating_window chat_window" id="chat_window" role="dialog" aria-modal="true" aria-labelledby="chat_title">
+            <header id="chat_header">
+                <button class="close_button" id="close_chat" aria-label="Volver a los chats">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="close_creator_icon"><path d="M14.5 6 8.5 12l6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </button>
+                <span class="chat_avatar" id="chat_avatar" aria-hidden="true"></span>
+                <hgroup id="chat_heading">
+                    <h2 id="chat_title"></h2>
+                    <p id="chat_subtitle"></p>
+                </hgroup>
+            </header>
+
+            <ol id="chat_messages" role="log" aria-live="polite"></ol>
+
+            <p class="error_text chat_error" id="chat_error" role="alert"></p>
+
+            <form id="chat_form" autocomplete="off">
+                <textarea id="chat_text" rows="1" placeholder="Escribe un mensaje..." aria-label="Mensaje"></textarea>
+                <button type="submit" id="chat_send" aria-label="Enviar mensaje" disabled>
+                    <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M3.4 20.4 21 12 3.4 3.6 3 10l12 2-12 2z"></path></svg>
+                </button>
+            </form>
+        </section>
     </body>
 </html>
