@@ -691,11 +691,26 @@ function openProductPreview(prod) {
    ESTADÍSTICAS (visitas a la web y aperturas de cada producto)
    Si algo falla (sin conexión, tablas sin crear...) la web sigue funcionando igual.
    ============================================================================ */
+// Identificador anónimo de este navegador: se crea la primera vez y se reutiliza
+// en las siguientes visitas, para poder contar personas distintas (no identifica a nadie).
+function getVisitorId() {
+    try {
+        let id = localStorage.getItem("mc_visitor_id");
+        if (!id) {
+            id = crypto.randomUUID();
+            localStorage.setItem("mc_visitor_id", id);
+        }
+        return id;
+    } catch (e) {
+        return null; // navegación privada estricta o navegador sin soporte
+    }
+}
+
 // Una visita por sesión del navegador: recargar la página no cuenta como visita nueva
 async function trackSiteVisit() {
     try {
         if (sessionStorage.getItem("mc_visit_counted")) return;
-        const { error } = await db.from("site_visits").insert({});
+        const { error } = await db.from("site_visits").insert({ visitor_id: getVisitorId() });
         if (error) { console.warn("No se pudo guardar la visita:", error.message); return; }
         sessionStorage.setItem("mc_visit_counted", "1");
     } catch (e) {
