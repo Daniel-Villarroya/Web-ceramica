@@ -65,6 +65,9 @@
 
         <!------------------------------------------------------------------------------->
         <main id="web_content">
+            <!-- Aviso de rebajas, siempre visible (lo rellena public_supabase.js; oculto si no hay rebajas) -->
+            <a id="sale_bar" href="#sale_panel" hidden></a>
+
             <header id="up_bar1">
                 <div id="company_logo">
                     <img src="Images/logo.png" alt="The logo of the artist"/>
@@ -112,6 +115,8 @@
                         Punto de recogida en Inca.<span class="text_separator"></span>
                         Pickup point Inca, Mallorca, Balearic Islands.
                     </h5>
+
+                    <section id="sale_panel" aria-label="Rebajas / Sale" hidden></section>
 
                     <div id="product_grid"></div>
                 </section>

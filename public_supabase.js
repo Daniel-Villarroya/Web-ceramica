@@ -14,6 +14,19 @@ const btnHome = document.getElementById("home_button");
 // Enlace de WhatsApp para contactar sobre las piezas
 const WHATSAPP_URL = "https://wa.me/34679793227";
 
+// Abre el chat con un saludo y el nombre de la pieza ya escritos (el cliente solo pulsa enviar:
+// WhatsApp no permite enviarlo automáticamente). En español o en inglés según su navegador.
+function whatsappLink(prod) {
+    const spanish = /^(es|ca|gl|eu)\b/i.test(navigator.language || "");
+    const text = spanish
+        ? `¡Hola! Me interesa esta pieza de Mohan Ceramics: "${prod.name}". ¿Me podrías dar más información?`
+        : `Hello! I'm interested in this piece from Mohan Ceramics: "${prod.name}". Could you give me more information?`;
+    return WHATSAPP_URL + "?text=" + encodeURIComponent(text);
+}
+
+// Correo alternativo, por si WhatsApp no funciona
+const CONTACT_EMAIL = "dianadjmohan@gmail.com";
+
 let currentUser = null;
 let currentProfile = null;
 
@@ -381,10 +394,10 @@ async function fetchProductsFromDB() {
     const container = document.getElementById("product_grid");
     container.innerHTML = '<p style="color: white; font-family: sans-serif;">Cargando piezas...</p>';
 
-    const { data, error } = await db
-        .from("products")
-        .select(`*, previews ( url, type )`)
-        .order("created_at", { ascending: false });
+    const [{ data, error }] = await Promise.all([
+        db.from("products").select(`*, previews ( url, type )`).order("created_at", { ascending: false }),
+        fetchSale()
+    ]);
 
     if (error) {
         console.error(error);
@@ -408,6 +421,7 @@ async function fetchProductsFromDB() {
     });
 
     renderProducts(myProducts);
+    renderSale();
 }
 
 const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><path d="M5.70711 9.71069C5.31658 10.1012 5.31658 10.7344 5.70711 11.1249L10.5993 16.0123C11.3805 16.7927 12.6463 16.7924 13.4271 16.0117L18.3174 11.1213C18.708 10.7308 18.708 10.0976 18.3174 9.70708C17.9269 9.31655 17.2937 9.31655 16.9032 9.70708L12.7176 13.8927C12.3271 14.2833 11.6939 14.2832 11.3034 13.8927L7.12132 9.71069C6.7308 9.32016 6.09763 9.32016 5.70711 9.71069Z" fill="white"></path></svg>';
@@ -415,6 +429,7 @@ const ARROW_SVG = '<svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.or
 function renderProducts(products) {
     const container = document.getElementById("product_grid");
     container.innerHTML = "";
+    priceRefreshers = [];
 
     if (products.length === 0) {
         container.innerHTML = '<p style="color: white; font-family: sans-serif;">Próximamente nuevas piezas disponibles.</p>';
@@ -431,17 +446,26 @@ function renderProducts(products) {
             <div class="card-info"><h4>${escapeHtml(prod.name)}</h4></div>
             <div class="card-text-fade"></div>
             <span class="badge-3d">3D</span>
-            <div class="card-price${prod.sold ? " sold" : ""}">${escapeHtml(prod.sold ? "Sold" : formatPrice(prod.price, true))}</div>
+            <div class="card-price${prod.sold ? " sold" : ""}"></div>
 
             <div class="img-arrows" style="${prod.media.length <= 1 ? "display:none;" : ""}">
                 <div class="img-arrow-circle arrow-prev">${ARROW_SVG}</div>
                 <div class="img-arrow-circle arrow-next">${ARROW_SVG}</div>
             </div>
 
-            <a class="card-button" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">
+            <a class="card-button" href="${escapeHtml(whatsappLink(prod))}" target="_blank" rel="noopener noreferrer">
                 <h4 class="card-button-text">Contact us</h4>
             </a>
         `;
+
+        const priceBox = card.querySelector(".card-price");
+        const refreshPrice = () => {
+            priceBox.innerHTML = priceHtml(prod, true);
+            priceBox.classList.toggle("on-sale", saleIsOn() && !prod.sold);
+            priceBox.classList.toggle("on-request", prod.price === null);
+        };
+        refreshPrice();
+        priceRefreshers.push(refreshPrice);
 
         const mediaBox = card.querySelector(".card-media");
         let index = 0;
@@ -550,6 +574,10 @@ function createPreviewModal() {
                 <p class="preview-price"></p>
                 <p class="preview-desc"></p>
                 <a class="preview-chat" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">Contact us</a>
+                <p class="preview-email">
+                    ¿No te funciona WhatsApp? Escríbenos a / WhatsApp not working? Email us at
+                    <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
+                </p>
             </div>
         </div>
     `;
@@ -564,6 +592,8 @@ function createPreviewModal() {
     const titleEl = modal.querySelector(".preview-title");
     const priceEl = modal.querySelector(".preview-price");
     const descEl = modal.querySelector(".preview-desc");
+    const chatLink = modal.querySelector(".preview-chat");
+    const emailLink = modal.querySelector(".preview-email a");
     const closeBtn = modal.querySelector(".preview-close");
 
     let current = null;
@@ -585,6 +615,14 @@ function createPreviewModal() {
     function goTo(i) {
         i = Math.max(0, Math.min(tiles.length - 1, i));
         gallery.scrollTo({ left: i * gallery.clientWidth, behavior: "smooth" });
+    }
+
+    function refreshPrice() {
+        if (!current) return;
+        priceEl.innerHTML = priceHtml(current, false);
+        priceEl.classList.toggle("on-request", !current.sold && current.price === null);
+        priceEl.classList.toggle("sold", current.sold);
+        priceEl.classList.toggle("on-sale", saleIsOn() && !current.sold);
     }
 
     function open(prod) {
@@ -609,11 +647,10 @@ function createPreviewModal() {
         });
         media.classList.toggle("multiple", tiles.length > 1);
 
-        const price = prod.sold ? "Sold" : formatPrice(prod.price);
         titleEl.textContent = prod.name;
-        priceEl.textContent = price;
-        priceEl.classList.toggle("on-request", price === "Price Under request");
-        priceEl.classList.toggle("sold", !!prod.sold);
+        refreshPrice();
+        chatLink.href = whatsappLink(prod);
+        emailLink.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent(prod.name);
         descEl.textContent = prod.desc || "";
         descEl.hidden = !prod.desc;
 
@@ -678,6 +715,7 @@ function createPreviewModal() {
     }, { passive: false });
 
     modal.openFor = open;
+    modal.refreshPrice = refreshPrice;
     return modal;
 }
 
@@ -685,6 +723,138 @@ const previewModal = createPreviewModal();
 function openProductPreview(prod) {
     previewModal.openFor(prod);
     trackProductView(prod);
+}
+
+/* ============================================================================
+   REBAJAS
+   Se crean desde la app de admin (tabla `sales`). Se aplican a TODOS los productos
+   hasta la fecha ends_at. Si la tabla no existe o falla, la web funciona sin rebajas.
+   ============================================================================ */
+// OJO: si cambias los temas, cámbialos también en App/appScript.js
+const SALE_THEMES = {
+    general:     { name: "General",       bg: "#0C243D", fg: "#FFFFFF", accent: "#31C8FF", icon: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.3"/>' },
+    navidad:     { name: "Navidad",       bg: "#8F1A2B", fg: "#FFFFFF", accent: "#F6D77A", icon: '<path d="M12 2l4.5 6H14l4 5h-3l4.5 6h-15L9 13H6l4-5H7.5z"/><path d="M12 19v3"/>' },
+    enero:       { name: "Enero",         bg: "#DCEFFA", fg: "#0C243D", accent: "#0B6AAE", icon: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>' },
+    sanvalentin: { name: "San Valentín",  bg: "#B3164F", fg: "#FFFFFF", accent: "#FFD6E4", icon: '<path d="M12 21C5 15.5 2.5 12 2.5 8.3A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9.5 1.8C21.5 12 19 15.5 12 21z"/>' },
+    primavera:   { name: "Primavera",     bg: "#F9D5E2", fg: "#4A1530", accent: "#A81E5B", icon: '<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="6" r="3.3"/><circle cx="17.7" cy="10.1" r="3.3"/><circle cx="15.5" cy="16.9" r="3.3"/><circle cx="8.5" cy="16.9" r="3.3"/><circle cx="6.3" cy="10.1" r="3.3"/>' },
+    verano:      { name: "Verano",        bg: "#FFC93C", fg: "#3A2400", accent: "#A62A0B", icon: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>' },
+    otono:       { name: "Otoño",         bg: "#7A3B12", fg: "#FFFFFF", accent: "#FFC978", icon: '<path d="M5 19C3 9 10 3 21 3c0 11-6 18-16 16z"/><path d="M3 21L15 9"/>' },
+    blackfriday: { name: "Black Friday",  bg: "#0A0A0A", fg: "#FFFFFF", accent: "#FFD400", icon: '<path d="M13 2L4 14h7l-1 8 10-13h-7z"/>' }
+};
+function getSaleTheme(key) {
+    return SALE_THEMES[key] || SALE_THEMES.general;
+}
+
+function saleIcon(theme) {
+    return `<svg class="sale-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${theme.icon}</svg>`;
+}
+
+// Pasa los colores del tema al CSS (--sale-bg, --sale-fg, --sale-accent)
+function paintSaleTheme(el, theme) {
+    el.style.setProperty("--sale-bg", theme.bg);
+    el.style.setProperty("--sale-fg", theme.fg);
+    el.style.setProperty("--sale-accent", theme.accent);
+}
+
+let activeSale = null;       // { title, percent, theme, endsAt } o null
+let priceRefreshers = [];    // una función por tarjeta: vuelve a pintar su precio
+
+async function fetchSale() {
+    try {
+        const { data, error } = await db
+            .from("sales")
+            .select("title, percent, theme, ends_at")
+            .gt("ends_at", new Date().toISOString())
+            .order("created_at", { ascending: false })
+            .limit(1);
+        if (error) { console.warn("No se pudieron leer las rebajas:", error.message); return; }
+        const row = data && data[0];
+        activeSale = row
+            ? { title: row.title, percent: Number(row.percent), theme: row.theme, endsAt: new Date(row.ends_at) }
+            : null;
+    } catch (e) {
+        console.warn("No se pudieron leer las rebajas:", e);
+    }
+}
+
+function saleIsOn() {
+    return !!activeSale && activeSale.endsAt.getTime() > Date.now();
+}
+
+// Precio rebajado, redondeado a céntimos
+function salePrice(price) {
+    return Math.round(price * (100 - activeSale.percent)) / 100;
+}
+
+// Siempre en hora de España, aunque el cliente esté en otro país
+function saleDate(locale, options) {
+    return new Intl.DateTimeFormat(locale, { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...options }).format(activeSale.endsAt);
+}
+
+function renderSale() {
+    const bar = document.getElementById("sale_bar");
+    const panel = document.getElementById("sale_panel");
+    const on = saleIsOn();
+    bar.hidden = !on;
+    panel.hidden = !on;
+
+    if (on) {
+        const theme = getSaleTheme(activeSale.theme);
+        const icon = saleIcon(theme);
+        const title = escapeHtml(activeSale.title);
+        const long = { weekday: "long", day: "numeric", month: "long" };
+        paintSaleTheme(bar, theme);
+        paintSaleTheme(panel, theme);
+
+        bar.innerHTML = `
+            ${icon}
+            <span class="sale-bar-text">
+                <strong>${title} · −${activeSale.percent}%</strong>
+                <span>Todos los productos / All products</span>
+                <span>Hasta / Until ${escapeHtml(saleDate("es-ES", { day: "2-digit", month: "2-digit" }))}</span>
+            </span>
+            ${icon}`;
+
+        panel.innerHTML = `
+            <div class="sale-panel-percent">−${activeSale.percent}%</div>
+            <div class="sale-panel-text">
+                <h2>${title}</h2>
+                <p><strong>En todos los productos</strong> hasta el ${escapeHtml(saleDate("es-ES", long))} (hora de España).</p>
+                <p><strong>On all products</strong> until ${escapeHtml(saleDate("en-GB", long))} (Spain time).</p>
+            </div>
+            ${icon}`;
+    }
+
+    // La barra es fija: su altura empuja el logo y el texto de portada
+    document.documentElement.style.setProperty("--sale-bar-h", (on ? bar.offsetHeight : 0) + "px");
+    priceRefreshers.forEach(refresh => refresh());
+    previewModal.refreshPrice();
+}
+
+window.addEventListener("resize", () => {
+    const bar = document.getElementById("sale_bar");
+    document.documentElement.style.setProperty("--sale-bar-h", bar.offsetHeight + "px");
+});
+
+// Al llegar la hora de fin, los precios normales vuelven solos sin recargar la página
+setInterval(() => {
+    if (activeSale && !saleIsOn()) {
+        activeSale = null;
+        renderSale();
+    }
+}, 5000);
+
+// HTML del precio: en rebajas, precio nuevo arriba y el original tachado debajo.
+// Los vendidos no cambian; los de "Under request" muestran solo el porcentaje.
+function priceHtml(prod, short) {
+    if (prod.sold) return "Sold";
+    const original = escapeHtml(formatPrice(prod.price, short));
+    if (!saleIsOn()) return original;
+
+    const off = `<span class="price-off">−${activeSale.percent}%</span>`;
+    if (prod.price === null || isNaN(prod.price)) return `<span class="price-now">${original}</span>${off}`;
+    return `<ins class="price-now">${escapeHtml(formatPrice(salePrice(prod.price)))}</ins>`
+        + `<span class="price-before"><del>${original}</del>${off}</span>`;
 }
 
 /* ============================================================================
@@ -735,7 +905,9 @@ async function trackProductView(prod) {
 if (btnHome) btnHome.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 btnExplore.addEventListener("click", () => {
-    if (elementToScroll) elementToScroll.scrollIntoView({ behavior: "smooth", block: "start" });
+    // En rebajas se baja hasta el cartel, que está justo encima de los productos
+    const target = saleIsOn() ? document.getElementById("sale_panel") : elementToScroll;
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 (async function initPublicApp() {
