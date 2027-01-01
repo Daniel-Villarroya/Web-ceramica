@@ -6,6 +6,9 @@
         <title>Mohan Ceramics</title>
         <link rel="stylesheet" href="webStyle.css">
 
+        <!-- Idiomas (español, inglés, alemán): todos los textos están en i18n.js -->
+        <script src="i18n.js"></script>
+
         <!-- Carga ordenada de librerías y scripts, con CDN alternativo si el primero falla -->
         <script>
         (function () {
@@ -49,7 +52,7 @@
                 .then(function () { return Promise.all([threeReady, domReady]); })
                 .then(function () { return load(["public_supabase.js"]); })
                 .catch(function (e) {
-                    fail("Error cargando la web: " + e.message + ". Revisa tu conexión y que supabase.js y public_supabase.js estén junto a web.html.");
+                    fail(t("load_error", { error: e.message }));
                 });
         })();
         </script>
@@ -70,53 +73,38 @@
 
             <header id="up_bar1">
                 <div id="company_logo">
-                    <img src="Images/logo.png" alt="The logo of the artist"/>
+                    <img src="Images/logo.png" alt="Logotipo de la artista" data-i18n-alt="logo_alt"/>
                 </div>
             </header>
             
             <section id="main_page">
                 <div id="center_content">
                     <h1 id="company_name">Mohan Ceramics</h1>
-                    <p class="company_description">
-                        <span>High-temperature stoneware ceramic handicraft.</span> <br> <br>
-                        Handcrafted sculpture inspired by the beauty of colors and shapes. <br> <br>
-                        Unique pieces of semi-abstract figures, hand-modeled and fired at high temperature, with glazed or natural finishes.
-                    </p>
-                    <hr id="desc_separator">
-                    <p class="company_description">
-                        <span>Artesanía en cerámica de gres cocida a alta temperatura.</span> 
+                    <p class="company_description" data-i18n-html="description">
+                        <span>Artesanía en cerámica de gres cocida a alta temperatura.</span> <br> <br>
                         Escultura hecha a mano, inspirada en la belleza de los colores y las formas. <br> <br>
                         Piezas únicas de figuras semiabstractas, modeladas a mano y cocidas a alta temperatura, con acabados esmaltados o naturales.
                     </p>
                     <button id="explore_button">
-                        Explore products
+                        <span data-i18n="explore">Ver productos</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-down-icon lucide-move-down" id="explore_arrow"><path d="M8 18L12 22L16 18"/><path d="M12 2V22"/></svg>
                     </button>
                 </div>
 
                 <section class="product_container">
-                    <h5>
-                        Se envían fotos y videos de las piezas por Whatsapp sin compromiso. <span class="text_separator"></span>
-                        More photos and videos can be sent in Whatsapp without compromise.
-                    </h5>
+                    <h5 data-i18n="info_photos">Se envían fotos y videos de las piezas por Whatsapp sin compromiso.</h5>
 
                     <br>
                     <br>
 
-                    <h5>
-                        Envío no incluido, precio bajo pedido. <span class="text_separator"></span>
-                        Shipping not included, price under request.
-                    </h5>
+                    <h5 data-i18n="info_shipping">Envío no incluido, precio bajo pedido.</h5>
 
                     <br>
                     <br>
                     
-                    <h5>
-                        Punto de recogida en Inca.<span class="text_separator"></span>
-                        Pickup point Inca, Mallorca, Balearic Islands.
-                    </h5>
+                    <h5 data-i18n="info_pickup">Punto de recogida en Inca, Mallorca, Islas Baleares.</h5>
 
-                    <section id="sale_panel" aria-label="Rebajas / Sale" hidden></section>
+                    <section id="sale_panel" aria-label="Rebajas" data-i18n-label="sale_label" hidden></section>
 
                     <div id="product_grid"></div>
                 </section>
@@ -126,5 +114,8 @@
 
             </footer>
         </main>
+
+        <!-- Pone los textos en el idioma del visitante antes de que se vea la página -->
+        <script>translatePage();</script>
     </body>
 </html>

@@ -15,13 +15,9 @@ const btnHome = document.getElementById("home_button");
 const WHATSAPP_URL = "https://wa.me/34679793227";
 
 // Abre el chat con un saludo y el nombre de la pieza ya escritos (el cliente solo pulsa enviar:
-// WhatsApp no permite enviarlo automáticamente). En español o en inglés según su navegador.
+// WhatsApp no permite enviarlo automáticamente). En el idioma de su navegador (textos en i18n.js).
 function whatsappLink(prod) {
-    const spanish = /^(es|ca|gl|eu)\b/i.test(navigator.language || "");
-    const text = spanish
-        ? `¡Hola! Me interesa esta pieza de Mohan Ceramics: "${prod.name}". ¿Me podrías dar más información?`
-        : `Hello! I'm interested in this piece from Mohan Ceramics: "${prod.name}". Could you give me more information?`;
-    return WHATSAPP_URL + "?text=" + encodeURIComponent(text);
+    return WHATSAPP_URL + "?text=" + encodeURIComponent(t("whatsapp_text", { name: prod.name }));
 }
 
 // Correo alternativo, por si WhatsApp no funciona
@@ -59,29 +55,29 @@ function createAuthModal() {
 
     modal.innerHTML = `
         <div style="background: white; padding: 28px; border-radius: 18px; width: 90%; max-width: 380px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.25);">
-            <button id="close_auth_modal" type="button" aria-label="Cerrar" style="position: absolute; top: 14px; right: 16px; background: none; border: none; font-size: 22px; cursor: pointer; color: #6B7A87;">×</button>
-            <h3 id="auth_modal_title" style="color: #0C243D; margin-bottom: 6px; font-size: 1.35rem;">Iniciar Sesión</h3>
-            <p id="auth_modal_sub" style="color: #6B7A87; font-size: 0.9rem; margin-bottom: 18px;">Accede a tu cuenta de Mohan Ceramics.</p>
+            <button id="close_auth_modal" type="button" aria-label="${t("close")}" style="position: absolute; top: 14px; right: 16px; background: none; border: none; font-size: 22px; cursor: pointer; color: #6B7A87;">×</button>
+            <h3 id="auth_modal_title" style="color: #0C243D; margin-bottom: 6px; font-size: 1.35rem;">${t("login_title")}</h3>
+            <p id="auth_modal_sub" style="color: #6B7A87; font-size: 0.9rem; margin-bottom: 18px;">${t("auth_sub")}</p>
             <form id="auth_form" style="display: flex; flex-direction: column; gap: 12px;">
                 <div id="auth_name_group" style="display: none; flex-direction: column; gap: 4px;">
-                    <label for="auth_username" style="${labelStyle}">Nombre de usuario</label>
-                    <input id="auth_username" type="text" placeholder="Ej. Ana García" style="${inputStyle}">
+                    <label for="auth_username" style="${labelStyle}">${t("username")}</label>
+                    <input id="auth_username" type="text" placeholder="${t("username_example")}" style="${inputStyle}">
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 4px;">
-                    <label for="auth_email" style="${labelStyle}">Correo electrónico</label>
-                    <input id="auth_email" type="email" required autocomplete="email" placeholder="tu@email.com" style="${inputStyle}">
+                    <label for="auth_email" style="${labelStyle}">${t("email")}</label>
+                    <input id="auth_email" type="email" required autocomplete="email" placeholder="${t("email_example")}" style="${inputStyle}">
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 4px;">
-                    <label for="auth_password" style="${labelStyle}">Contraseña</label>
-                    <input id="auth_password" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" style="${inputStyle}">
+                    <label for="auth_password" style="${labelStyle}">${t("password")}</label>
+                    <input id="auth_password" type="password" required minlength="6" autocomplete="current-password" placeholder="${t("password_hint")}" style="${inputStyle}">
                 </div>
                 <p id="auth_error" role="alert" style="color: #D8453B; font-size: 0.85rem; min-height: 1.1em;"></p>
                 <p id="auth_info" style="color: #1E7B4B; font-size: 0.85rem;"></p>
-                <button id="auth_submit_btn" type="submit" style="padding: 12px; background: #0B76C2; color: white; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer;">Entrar</button>
+                <button id="auth_submit_btn" type="submit" style="padding: 12px; background: #0B76C2; color: white; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer;">${t("login")}</button>
             </form>
             <p style="margin-top: 16px; text-align: center; font-size: 0.88rem; color: #5B7284;">
-                <span id="auth_switch_text">¿No tienes cuenta?</span>
-                <button id="auth_switch_btn" type="button" style="background: none; border: none; color: #0B76C2; font-weight: bold; cursor: pointer; text-decoration: underline;">Regístrate</button>
+                <span id="auth_switch_text">${t("no_account")}</span>
+                <button id="auth_switch_btn" type="button" style="background: none; border: none; color: #0B76C2; font-weight: bold; cursor: pointer; text-decoration: underline;">${t("switch_register")}</button>
             </p>
         </div>
     `;
@@ -96,13 +92,13 @@ function createAuthModal() {
     function setMode(register) {
         isRegisterMode = register;
         errorEl.textContent = "";
-        $("auth_modal_title").textContent = register ? "Crear Cuenta" : "Iniciar Sesión";
+        $("auth_modal_title").textContent = t(register ? "register_title" : "login_title");
         $("auth_name_group").style.display = register ? "flex" : "none";
         $("auth_username").required = register;
         $("auth_password").autocomplete = register ? "new-password" : "current-password";
-        submitBtn.textContent = register ? "Registrarse" : "Entrar";
-        $("auth_switch_text").textContent = register ? "¿Ya tienes cuenta?" : "¿No tienes cuenta?";
-        $("auth_switch_btn").textContent = register ? "Inicia sesión" : "Regístrate";
+        submitBtn.textContent = t(register ? "register" : "login");
+        $("auth_switch_text").textContent = t(register ? "have_account" : "no_account");
+        $("auth_switch_btn").textContent = t(register ? "switch_login" : "switch_register");
     }
 
     const close = () => { modal.style.display = "none"; };
@@ -137,7 +133,7 @@ function createAuthModal() {
                 } else {
                     // Hay que confirmar el correo antes de poder entrar
                     setMode(false);
-                    infoEl.textContent = "Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.";
+                    infoEl.textContent = t("account_created");
                 }
             } else {
                 const { data, error } = await db.auth.signInWithPassword({ email, password });
@@ -158,12 +154,12 @@ function createAuthModal() {
 
 function translateAuthError(err) {
     const msg = (err && err.message) || "";
-    if (/invalid login credentials/i.test(msg)) return "Correo o contraseña incorrectos.";
-    if (/already registered|already been registered/i.test(msg)) return "Ese correo ya está registrado.";
-    if (/email not confirmed/i.test(msg)) return "Debes confirmar tu correo antes de entrar.";
-    if (/password should be at least/i.test(msg)) return "La contraseña debe tener al menos 6 caracteres.";
-    if (/rate limit/i.test(msg)) return "Demasiados intentos. Espera un momento.";
-    return msg || "Error de autenticación.";
+    if (/invalid login credentials/i.test(msg)) return t("err_credentials");
+    if (/already registered|already been registered/i.test(msg)) return t("err_registered");
+    if (/email not confirmed/i.test(msg)) return t("err_unconfirmed");
+    if (/password should be at least/i.test(msg)) return t("err_password");
+    if (/rate limit/i.test(msg)) return t("err_rate");
+    return msg || t("err_auth");
 }
 
 const authModal = createAuthModal();
@@ -180,7 +176,7 @@ function updateAuthUI() {
     const logged = !!currentUser;
     if (loginBtn) loginBtn.hidden = logged;
     if (logoutBtn) logoutBtn.hidden = !logged;
-    if (!logged && userNameLabel) userNameLabel.textContent = "Usuario";
+    if (!logged && userNameLabel) userNameLabel.textContent = t("user");
 }
 
 // Menú de usuario: también se abre con clic/toque (móvil) y se cierra al pulsar fuera
@@ -265,11 +261,11 @@ class ModelViewer {
 
         this.loadingEl = document.createElement("div");
         this.loadingEl.className = "model-loading";
-        this.loadingEl.textContent = "Cargando 3D…";
+        this.loadingEl.textContent = t("loading_3d");
         container.appendChild(this.loadingEl);
 
         if (typeof THREE === "undefined") {
-            this.loadingEl.textContent = "3D no disponible";
+            this.loadingEl.textContent = t("no_3d");
             return;
         }
 
@@ -325,7 +321,7 @@ class ModelViewer {
     load(url, ext) {
         const onError = (err) => {
             console.error("No se pudo cargar el modelo 3D:", url, err);
-            if (!this.disposed) this.loadingEl.textContent = "No se pudo cargar el 3D";
+            if (!this.disposed) this.loadingEl.textContent = t("error_3d");
         };
 
         try {
@@ -392,7 +388,7 @@ let myProducts = [];
 
 async function fetchProductsFromDB() {
     const container = document.getElementById("product_grid");
-    container.innerHTML = '<p style="color: white; font-family: sans-serif;">Cargando piezas...</p>';
+    container.innerHTML = '<p style="color: white; font-family: sans-serif;">' + t("loading_products") + '</p>';
 
     const [{ data, error }] = await Promise.all([
         db.from("products").select(`*, previews ( url, type )`).order("created_at", { ascending: false }),
@@ -401,7 +397,7 @@ async function fetchProductsFromDB() {
 
     if (error) {
         console.error(error);
-        container.innerHTML = '<p style="color: white; font-family: sans-serif;">No se pudieron cargar los productos: ' + escapeHtml(error.message || "error de conexión") + '</p>';
+        container.innerHTML = '<p style="color: white; font-family: sans-serif;">' + escapeHtml(t("products_error", { error: error.message || t("connection_error") })) + '</p>';
         return;
     }
 
@@ -432,7 +428,7 @@ function renderProducts(products) {
     priceRefreshers = [];
 
     if (products.length === 0) {
-        container.innerHTML = '<p style="color: white; font-family: sans-serif;">Próximamente nuevas piezas disponibles.</p>';
+        container.innerHTML = '<p style="color: white; font-family: sans-serif;">' + t("no_products") + '</p>';
         return;
     }
 
@@ -454,7 +450,7 @@ function renderProducts(products) {
             </div>
 
             <a class="card-button" href="${escapeHtml(whatsappLink(prod))}" target="_blank" rel="noopener noreferrer">
-                <h4 class="card-button-text">Contact us</h4>
+                <h4 class="card-button-text">${t("contact")}</h4>
             </a>
         `;
 
@@ -519,7 +515,7 @@ function renderProducts(products) {
         // Clic en la tarjeta (o Enter con el teclado) -> previsualización
         card.tabIndex = 0;
         card.setAttribute("role", "button");
-        card.setAttribute("aria-label", "Ver " + prod.name);
+        card.setAttribute("aria-label", t("view_product", { name: prod.name }));
         card.addEventListener("click", () => openProductPreview(prod));
         card.addEventListener("keydown", (e) => {
             if (e.target === card && (e.key === "Enter" || e.key === " ")) {
@@ -536,12 +532,12 @@ function renderProducts(products) {
 /* ============================================================================
    PRECIO + PREVISUALIZACIÓN DE PRODUCTO
    ============================================================================ */
-// price = null en la base de datos significa "Under request".
-// En la tarjeta (short = true) se muestra solo "Under request" para que no choque con "Contactar".
+// price = null en la base de datos significa "Bajo pedido".
+// En la tarjeta (short = true) se muestra solo "Bajo pedido" para que no choque con "Contactar".
 function formatPrice(price, short = false) {
-    if (price === null || price === undefined || price === "" || isNaN(Number(price))) return short ? "Under request" : "Price Under request";
+    if (price === null || price === undefined || price === "" || isNaN(Number(price))) return t(short ? "on_request_short" : "on_request");
     const n = Number(price);
-    return new Intl.NumberFormat("es-ES", {
+    return new Intl.NumberFormat(LOCALE, {
         style: "currency",
         currency: "EUR",
         minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
@@ -560,12 +556,12 @@ function createPreviewModal() {
 
     modal.innerHTML = `
         <div class="preview-panel">
-            <button type="button" class="preview-close" aria-label="Cerrar">×</button>
+            <button type="button" class="preview-close" aria-label="${t("close")}">×</button>
 
             <div class="preview-media">
-                <div class="preview-gallery" aria-label="Imágenes del producto"></div>
-                <button type="button" class="preview-img-arrow img-prev" aria-label="Imagen anterior">${ARROW_SVG}</button>
-                <button type="button" class="preview-img-arrow img-next" aria-label="Imagen siguiente">${ARROW_SVG}</button>
+                <div class="preview-gallery" aria-label="${t("product_images")}"></div>
+                <button type="button" class="preview-img-arrow img-prev" aria-label="${t("prev_image")}">${ARROW_SVG}</button>
+                <button type="button" class="preview-img-arrow img-next" aria-label="${t("next_image")}">${ARROW_SVG}</button>
                 <div class="preview-dots"></div>
             </div>
 
@@ -573,9 +569,9 @@ function createPreviewModal() {
                 <h2 class="preview-title" id="preview_title"></h2>
                 <p class="preview-price"></p>
                 <p class="preview-desc"></p>
-                <a class="preview-chat" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">Contact us</a>
+                <a class="preview-chat" href="${WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">${t("contact")}</a>
                 <p class="preview-email">
-                    ¿No te funciona WhatsApp? Escríbenos a / WhatsApp not working? Email us at
+                    ${t("email_hint")}
                     <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
                 </p>
             </div>
@@ -639,7 +635,7 @@ function createPreviewModal() {
             if (prod.media.length > 1) {
                 const dot = document.createElement("button");
                 dot.type = "button";
-                dot.setAttribute("aria-label", "Imagen " + (i + 1));
+                dot.setAttribute("aria-label", t("image_n", { n: i + 1 }));
                 dot.addEventListener("click", () => goTo(i));
                 dotsBox.appendChild(dot);
             }
@@ -787,8 +783,8 @@ function salePrice(price) {
 }
 
 // Siempre en hora de España, aunque el cliente esté en otro país
-function saleDate(locale, options) {
-    return new Intl.DateTimeFormat(locale, { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...options }).format(activeSale.endsAt);
+function saleDate(options) {
+    return new Intl.DateTimeFormat(LOCALE, { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...options }).format(activeSale.endsAt);
 }
 
 function renderSale() {
@@ -810,8 +806,8 @@ function renderSale() {
             ${icon}
             <span class="sale-bar-text">
                 <strong>${title} · −${activeSale.percent}%</strong>
-                <span>Todos los productos / All products</span>
-                <span>Hasta / Until ${escapeHtml(saleDate("es-ES", { day: "2-digit", month: "2-digit" }))}</span>
+                <span>${t("sale_all")}</span>
+                <span>${t("sale_until", { date: escapeHtml(saleDate({ day: "2-digit", month: "2-digit" })) })}</span>
             </span>
             ${icon}`;
 
@@ -819,8 +815,7 @@ function renderSale() {
             <div class="sale-panel-percent">−${activeSale.percent}%</div>
             <div class="sale-panel-text">
                 <h2>${title}</h2>
-                <p><strong>En todos los productos</strong> hasta el ${escapeHtml(saleDate("es-ES", long))} (hora de España).</p>
-                <p><strong>On all products</strong> until ${escapeHtml(saleDate("en-GB", long))} (Spain time).</p>
+                <p>${t("sale_detail", { date: escapeHtml(saleDate(long)) })}</p>
             </div>
             ${icon}`;
     }
@@ -845,9 +840,9 @@ setInterval(() => {
 }, 5000);
 
 // HTML del precio: en rebajas, precio nuevo arriba y el original tachado debajo.
-// Los vendidos no cambian; los de "Under request" muestran solo el porcentaje.
+// Los vendidos no cambian; los de "Bajo pedido" muestran solo el porcentaje.
 function priceHtml(prod, short) {
-    if (prod.sold) return "Sold";
+    if (prod.sold) return t("sold");
     const original = escapeHtml(formatPrice(prod.price, short));
     if (!saleIsOn()) return original;
 
